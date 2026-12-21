@@ -96,6 +96,22 @@
           <input id="authPin" type="password" inputmode="numeric" maxlength="4" required placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
 
+        <div>
+          <span id="lblAuthMode" class="block text-xs font-bold text-slate-700 mb-1.5">எந்த ஆப் வேண்டும்? (தேர்ந்தெடுக்கவும்)</span>
+          <div class="grid grid-cols-3 gap-1.5" id="authModeGroup">
+            <button type="button" data-mode-pick="chit" class="mode-pick-btn py-2 px-1.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-[11px] font-extrabold text-center transition">
+              📋 சீட்டு மட்டும்
+            </button>
+            <button type="button" data-mode-pick="kadan" class="mode-pick-btn py-2 px-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-[11px] font-bold text-center transition">
+              💰 டெய்லி வசூல்
+            </button>
+            <button type="button" data-mode-pick="both" class="mode-pick-btn py-2 px-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-[11px] font-bold text-center transition">
+              ⚡ ரெண்டும்
+            </button>
+          </div>
+          <input id="authMode" type="hidden" value="chit" />
+        </div>
+
         <div id="authErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
 
         <button type="submit" id="authSubmitBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
@@ -309,6 +325,14 @@
             <b id="setExpiryTxt" class="text-emerald-700">Free Plan</b>
           </div>
         </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] font-bold text-slate-500 block mb-1.5">App Mode (எப்போது வேண்டுமானாலும் மாற்றலாம்)</span>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-switch-mode="chit" class="set-mode-btn py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700">சீட்டு மட்டும்</button>
+            <button type="button" data-switch-mode="kadan" class="set-mode-btn py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700">டெய்லி வசூல்</button>
+            <button type="button" data-switch-mode="both" class="set-mode-btn py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-700">ரெண்டும்</button>
+          </div>
+        </div>
         <div class="flex flex-wrap gap-2 pt-1">
           <button type="button" id="syncLicenseBtn" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -363,7 +387,7 @@
 
   <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
   <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
-    <div class="max-w-3xl mx-auto grid grid-cols-4 px-2 py-1.5">
+    <div id="bottomNavGrid" class="max-w-3xl mx-auto grid grid-cols-4 px-2 py-1.5">
       <button type="button" data-nav="home" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-emerald-700 font-extrabold">
         <i data-lucide="layout-grid" class="w-5 h-5"></i>
         <span class="text-[10px] mt-0.5" data-i18n="navHome">முகப்பு</span>
@@ -957,10 +981,12 @@
         return;
       }
 
+      const selectedMode = document.getElementById("authMode").value || (savedProfile && savedProfile.appMode) || "chit";
       const profile = {
         name: name || (savedProfile ? savedProfile.name : "User"),
         phone,
         pinHash,
+        appMode: selectedMode,
         deviceId: DEVICE_ID,
         isPro: check.isPro,
         expiresAt: check.expiresAt
@@ -1015,10 +1041,41 @@
       // Date
       document.getElementById("heroDateTxt").textContent = new Date().toLocaleDateString("ta-IN", { day: "numeric", month: "short", year: "numeric" });
 
+      // Apply App Mode (chit / kadan / both)
+      const mode = (state.user && state.user.appMode) || "chit";
+      const showChit = mode === "chit" || mode === "both";
+      const showKadan = mode === "kadan" || mode === "both";
+
+      const navChitBtn = document.querySelector('[data-nav="chits"]');
+      const navKadanBtn = document.querySelector('[data-nav="kadan"]');
+      const navGrid = document.getElementById("bottomNavGrid");
+      if (navChitBtn) navChitBtn.classList.toggle("hidden", !showChit);
+      if (navKadanBtn) navKadanBtn.classList.toggle("hidden", !showKadan);
+      if (navGrid) {
+        navGrid.classList.toggle("grid-cols-3", !(showChit && showKadan));
+        navGrid.classList.toggle("grid-cols-4", showChit && showKadan);
+      }
+
+      document.getElementById("qaNewChitBtn").classList.toggle("hidden", !showChit);
+      document.getElementById("qaNewKadanBtn").classList.toggle("hidden", !showKadan);
+
+      document.querySelectorAll(".set-mode-btn").forEach(b => {
+        const active = b.getAttribute("data-switch-mode") === mode;
+        b.classList.toggle("bg-emerald-600", active);
+        b.classList.toggle("text-white", active);
+        b.classList.toggle("border-emerald-600", active);
+        b.classList.toggle("bg-white", !active);
+        b.classList.toggle("text-slate-700", !active);
+      });
+
       // Compute KPIs
       let totalCollected = 0;
       let totalPending = 0;
       let totalMembers = 0;
+      let unpaidMembers = 0;
+      let kadanTodayCollected = 0;
+      let kadanTotalPaid = 0;
+      const todayStr = new Date().toDateString();
       const pendingItems = [];
 
       state.chits.forEach(chit => {
@@ -1030,7 +1087,8 @@
             totalCollected += Number(chit.installment) || 0;
           } else {
             totalPending += Number(chit.installment) || 0;
-            pendingItems.push({
+            unpaidMembers += 1;
+            if (showChit) pendingItems.push({
               type: "chit",
               chitTitle: chit.title,
               month: chit.currentMonth || 1,
@@ -1045,10 +1103,17 @@
 
       let kadanBalance = 0;
       state.kadans.forEach(k => {
-        const paid = (k.txns || []).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const txns = k.txns || [];
+        const paid = txns.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+        kadanTotalPaid += paid;
+        txns.forEach(t => {
+          if (t.date && new Date(t.date).toDateString() === todayStr) {
+            kadanTodayCollected += Number(t.amount) || 0;
+          }
+        });
         const bal = Math.max(0, (Number(k.total) || 0) - paid);
         kadanBalance += bal;
-        if (bal > 0) {
+        if (bal > 0 && showKadan) {
           pendingItems.push({
             type: "kadan",
             name: k.name,
@@ -1059,11 +1124,38 @@
         }
       });
 
-      document.getElementById("kpiMonthCollected").textContent = formatINR(totalCollected);
-      document.getElementById("kpiPendingBadge").textContent = "பாக்கி: " + formatINR(totalPending);
-      document.getElementById("kpiChitCount").textContent = String(state.chits.length);
-      document.getElementById("kpiMemberCount").textContent = String(totalMembers);
-      document.getElementById("kpiKadanBal").textContent = formatINR(kadanBalance);
+      const en = state.lang === "en";
+      if (mode === "kadan") {
+        document.getElementById("heroLabel").textContent = en ? "Today's Collection" : "இன்றைய மொத்த வசூல்";
+        document.getElementById("kpiMonthCollected").textContent = formatINR(kadanTodayCollected);
+        document.getElementById("kpiPendingBadge").textContent = (en ? "Due: " : "மொத்த பாக்கி: ") + formatINR(kadanBalance);
+        document.getElementById("lblKpiChits").textContent = en ? "Customers" : "கஸ்டமர்கள்";
+        document.getElementById("kpiChitCount").textContent = String(state.kadans.length);
+        document.getElementById("lblKpiMembers").textContent = en ? "Total Collected" : "மொத்த வசூல்";
+        document.getElementById("kpiMemberCount").textContent = formatINR(kadanTotalPaid);
+        document.getElementById("lblKpiKadan").textContent = en ? "Balance Due" : "மீதி பாக்கி";
+        document.getElementById("kpiKadanBal").textContent = formatINR(kadanBalance);
+      } else if (mode === "chit") {
+        document.getElementById("heroLabel").textContent = en ? "This Month Chit Collection" : "இந்த மாத மொத்த சீட்டு வசூல்";
+        document.getElementById("kpiMonthCollected").textContent = formatINR(totalCollected);
+        document.getElementById("kpiPendingBadge").textContent = (en ? "Pending: " : "பாக்கி: ") + formatINR(totalPending);
+        document.getElementById("lblKpiChits").textContent = en ? "Chit Groups" : "சீட்டு குரூப்";
+        document.getElementById("kpiChitCount").textContent = String(state.chits.length);
+        document.getElementById("lblKpiMembers").textContent = en ? "Members" : "மெம்பர்கள்";
+        document.getElementById("kpiMemberCount").textContent = String(totalMembers);
+        document.getElementById("lblKpiKadan").textContent = en ? "Unpaid" : "பாக்கி நபர்கள்";
+        document.getElementById("kpiKadanBal").textContent = String(unpaidMembers);
+      } else {
+        document.getElementById("heroLabel").textContent = en ? "This Month Chit Collection" : "இந்த மாத மொத்த சீட்டு வசூல்";
+        document.getElementById("kpiMonthCollected").textContent = formatINR(totalCollected);
+        document.getElementById("kpiPendingBadge").textContent = (en ? "Pending: " : "பாக்கி: ") + formatINR(totalPending);
+        document.getElementById("lblKpiChits").textContent = en ? "Chit Groups" : "சீட்டு குரூப்";
+        document.getElementById("kpiChitCount").textContent = String(state.chits.length);
+        document.getElementById("lblKpiMembers").textContent = en ? "Members" : "மெம்பர்கள்";
+        document.getElementById("kpiMemberCount").textContent = String(totalMembers);
+        document.getElementById("lblKpiKadan").textContent = en ? "Kadan Due" : "கடன் பாக்கி";
+        document.getElementById("kpiKadanBal").textContent = formatINR(kadanBalance);
+      }
 
       // Home Pending List
       document.getElementById("homePendingCount").textContent = String(pendingItems.length);
@@ -1403,6 +1495,29 @@
       const closeBtn = e.target.closest("[data-close]");
       if (closeBtn) { closeModal(closeBtn.getAttribute("data-close")); return; }
 
+      const modePick = e.target.closest("[data-mode-pick]");
+      if (modePick) {
+        const m = modePick.getAttribute("data-mode-pick");
+        document.getElementById("authMode").value = m;
+        document.querySelectorAll(".mode-pick-btn").forEach(b => {
+          const on = b.getAttribute("data-mode-pick") === m;
+          b.className = on
+            ? "mode-pick-btn py-2 px-1.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-[11px] font-extrabold text-center transition"
+            : "mode-pick-btn py-2 px-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-[11px] font-bold text-center transition";
+        });
+        return;
+      }
+
+      const swMode = e.target.closest("[data-switch-mode]");
+      if (swMode && state.user) {
+        const m = swMode.getAttribute("data-switch-mode");
+        state.user.appMode = m;
+        await idbSet("profile_" + state.user.phone, state.user);
+        switchView("home");
+        showToast(m === "chit" ? "சீட்டு மட்டும் Mode மாற்றப்பட்டது ✅" : m === "kadan" ? "டெய்லி வசூல் Mode மாற்றப்பட்டது ✅" : "ரெண்டும் (Both) Mode மாற்றப்பட்டது ✅");
+        return;
+      }
+
       const selChit = e.target.closest("[data-select-chit]");
       if (selChit) {
         state.selectedChitId = selChit.getAttribute("data-select-chit");
@@ -1526,6 +1641,11 @@
     // ==================== BACKUP, RESTORE & PRINT ====================
     function doExportBackup() {
       if (!state.user) return;
+      if (!state.user.isPro) {
+        showToast("Backup & Restore Pro ஃபீச்சர்! (" + formatINR(state.config.price) + " / 1 Year)");
+        openModal("upgradeModal");
+        return;
+      }
       const payload = {
         app: "SeetuBook",
         version: 1,
@@ -1547,6 +1667,12 @@
     }
 
     document.getElementById("importBackupFile").addEventListener("change", function (e) {
+      if (!state.user || !state.user.isPro) {
+        e.target.value = "";
+        showToast("Backup Restore Pro ஃபீச்சர்! Upgrade செய்யுங்கள்.");
+        openModal("upgradeModal");
+        return;
+      }
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1686,7 +1812,14 @@
     document.getElementById("freeBannerBtn").addEventListener("click", () => openModal("upgradeModal"));
     document.getElementById("openAdminBtn").addEventListener("click", () => openModal("adminModal"));
     document.getElementById("openAdminFromAuthBtn").addEventListener("click", () => openModal("adminModal"));
-    document.getElementById("printReportBtn").addEventListener("click", () => window.print());
+    document.getElementById("printReportBtn").addEventListener("click", () => {
+      if (!state.user || !state.user.isPro) {
+        showToast("PDF Statement Pro ஃபீச்சர்! Upgrade செய்யுங்கள்.");
+        openModal("upgradeModal");
+        return;
+      }
+      window.print();
+    });
     document.getElementById("kadanSearchInput").addEventListener("input", renderKadanView);
     document.getElementById("kadanFilterSelect").addEventListener("change", renderKadanView);
 
@@ -1754,6 +1887,10 @@
         if (prof) {
           document.getElementById("authName").value = prof.name || "";
           document.getElementById("authPhone").value = prof.phone || "";
+          if (prof.appMode) {
+            const btn = document.querySelector(`[data-mode-pick="${prof.appMode}"]`);
+            if (btn) btn.click();
+          }
         }
       }
       refreshIcons();

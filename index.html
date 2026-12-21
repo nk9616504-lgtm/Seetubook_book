@@ -629,7 +629,7 @@
           </div>
           <ul data-i18n-html="basicFeaturesHtml" class="space-y-1 text-xs text-slate-600">
             <li>• <b>1 சீட்டு குரூப்</b> (10 மெம்பர்கள் வரை)</li>
-            <li>• <b>5 டெய்லி வசூல்</b> வாடிக்கையாளர்கள்</li>
+            <li>• <b>10 டெய்லி வசூல்</b> வாடிக்கையாளர்கள்</li>
             <li>• 1-டேப் வாட்ஸ்அப் ரசீது &amp; நினைவூட்டல்</li>
             <li>• ஆஃப்லைன் சேமிப்பு + 1 போன் லாக்</li>
           </ul>
@@ -658,6 +658,26 @@
             ப்ரோ அன்லாக் செய் (₹299) →
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRO RENEWAL WARNING / EXPIRED ==================== -->
+  <div id="renewalModal" class="fixed inset-0 z-[88] hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <span id="renBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">RENEWAL ALERT</span>
+        <button type="button" data-close="renewalModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <h3 id="renTitle" class="text-lg font-extrabold text-slate-900">உங்கள் ப்ரோ திட்டம் முடிவடைய உள்ளது</h3>
+      <p id="renDesc" class="text-xs text-slate-600 mt-1.5 leading-relaxed">தடையின்றி Unlimited சீட்டு, டெய்லி வசூல், பேக்கப் &amp; PDF பயன்படுத்த இப்போதே ₹299 கட்டி புதுப்பிக்கவும்.</p>
+      <div class="mt-4 space-y-2">
+        <button type="button" id="renNowBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25">
+          ₹299 கட்டி உடனே புதுப்பிக்கவும் →
+        </button>
+        <button type="button" data-close="renewalModal" id="renLaterBtn" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          பிறகு பார்க்கலாம்
+        </button>
       </div>
     </div>
   </div>
@@ -747,7 +767,7 @@
     const ADMIN_PIN_HASH = "9645139872a02412ab399741bdf78bacd1eeeabf39059facae9358470b17f35b";
     const FREE_MAX_CHITS = 1;
     const FREE_MAX_MEMBERS = 10;
-    const FREE_MAX_KADANS = 5;
+    const FREE_MAX_KADANS = 10;
 
     let db = null;
     try {
@@ -988,9 +1008,18 @@
                 } else {
                   ref.update({ lastSeen: Date.now() }).catch(() => {});
                 }
-                if (d.status === "active" && Number(d.expiresAt || 0) > Date.now()) {
+                const expVal = Number(d.expiresAt || 0);
+                if (d.status === "active" && expVal > Date.now()) {
                   isPro = true;
-                  expiresAt = Number(d.expiresAt);
+                  expiresAt = expVal;
+                } else if (d.status === "active" && expVal > 0 && expVal <= Date.now()) {
+                  // Auto-stop expired Pro plan
+                  isPro = false;
+                  expiresAt = expVal;
+                  ref.update({ status: "expired", expiredAt: Date.now() }).catch(() => {});
+                } else if (d.status === "expired") {
+                  isPro = false;
+                  expiresAt = expVal;
                 }
               }
             }
@@ -1519,7 +1548,7 @@
     let deleteKadanArmedId = "";
     function openNewKadanModal() {
       if (!state.user.isPro && state.kadans.length >= FREE_MAX_KADANS) {
-        showToast(state.lang === "en" ? "Free plan allows 5 accounts. Unlock Pro for Unlimited!" : "இலவச திட்டத்தில் 5 கணக்கு மட்டுமே. அளவற்ற கணக்கிற்கு ப்ரோ அன்லாக் செய்யுங்கள்!");
+        showToast(state.lang === "en" ? "Free plan limit (10 accounts) reached! Unlock Pro for Unlimited." : "இலவச திட்டத்தின் 10 கணக்கு வரம்பு முடிந்தது! அளவற்ற கணக்கிற்கு ப்ரோ அன்லாக் செய்யுங்கள்.");
         openModal("upgradeModal");
         return;
       }
@@ -1847,32 +1876,124 @@
       }
     });
 
-    // ==================== UPGRADE REQUEST SUBMIT ====================
-    document.getElementById("upgradeReqForm").addEventListener("submit", async function (e) {
-      e.preventDefault();
+    // ==================== INSTANT AUTO PRO ACTIVATION & RENEWAL ENGINE ====================
+    async function activateProAuto(utrRef, source) {
       if (!state.user) return;
-      const utr = document.getElementById("upUtr").value.trim();
-      const btn = document.getElementById("upSubmitBtn");
-      btn.disabled = true;
-      try {
-        if (db) {
+      const en = state.lang === "en";
+      const now = Date.now();
+      const baseTime = (state.user.isPro && Number(state.user.expiresAt || 0) > now)
+        ? Number(state.user.expiresAt)
+        : now;
+      const newExpiry = baseTime + 365 * 86400000;
+      const deviceHash = await sha256Hex(DEVICE_ID + "::" + state.user.phone);
+
+      state.user.isPro = true;
+      state.user.wasPro = true;
+      state.user.planChosen = true;
+      state.user.expiresAt = newExpiry;
+      await idbSet("profile_" + state.user.phone, state.user);
+      try { localStorage.setItem("sb_plan_chosen_" + state.user.phone, "1"); } catch (_) {}
+
+      if (db) {
+        try {
+          await db.collection("seetubook_licenses").doc(state.user.phone).set({
+            phone: state.user.phone,
+            name: state.user.name,
+            status: "active",
+            deviceHash,
+            deviceId: DEVICE_ID,
+            expiresAt: newExpiry,
+            lastPaymentUtr: utrRef,
+            lastPaidAt: now,
+            activatedBy: source || "auto"
+          }, { merge: true });
           await db.collection("seetubook_requests").add({
             phone: state.user.phone,
             name: state.user.name,
             deviceId: DEVICE_ID,
             amount: state.config.price,
-            utr,
-            status: "Pending",
-            createdAt: Date.now()
+            utr: utrRef,
+            status: "Auto-Activated",
+            createdAt: now
           });
+        } catch (err) {}
+      }
+      closeModal("upgradeModal");
+      closeModal("renewalModal");
+      closeModal("planModal");
+      renderAll();
+      const expDateStr = new Date(newExpiry).toLocaleDateString(en ? "en-IN" : "ta-IN");
+      showToast(en ? ("SeetuBook Pro Activated till " + expDateStr + " ✅") : ("SeetuBook Pro உடனே ஆக்டிவேட் ஆனது (" + expDateStr + " வரை) ✅"));
+    }
+
+    function checkProValidityAndPopups() {
+      if (!state.user) return;
+      const en = state.lang === "en";
+      const now = Date.now();
+      const exp = Number(state.user.expiresAt || 0);
+
+      // 1. Auto-stop if Pro expired
+      if ((state.user.isPro || state.user.wasPro) && exp > 0 && exp <= now) {
+        state.user.isPro = false;
+        idbSet("profile_" + state.user.phone, state.user).catch(() => {});
+        document.getElementById("renBadge").textContent = en ? "PLAN EXPIRED" : "காலம் முடிந்தது";
+        document.getElementById("renBadge").className = "px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold";
+        document.getElementById("renTitle").textContent = en ? "Your Pro Plan Has Expired" : "உங்கள் 1 வருட ப்ரோ காலம் முடிந்துவிட்டது";
+        document.getElementById("renDesc").textContent = en
+          ? "Pro features are paused automatically. Your saved data is 100% safe. Pay ₹" + state.config.price + " to reactivate Pro instantly!"
+          : "ப்ரோ வசதிகள் தானாக நிறுத்தப்பட்டுள்ளன. உங்கள் கணக்குகள் பாதுகாப்பாக உள்ளன. ₹" + state.config.price + " செலுத்தி உடனே மீண்டும் ஆக்டிவேட் செய்யுங்கள்!";
+        document.getElementById("renNowBtn").textContent = en
+          ? ("Renew Pro Now (₹" + state.config.price + ") →")
+          : ("₹" + state.config.price + " கட்டி உடனே புதுப்பிக்கவும் →");
+        document.getElementById("renLaterBtn").textContent = en ? "Continue with Free Limit" : "இலவச வரம்பில் தொடரவும்";
+        openModal("renewalModal");
+        return;
+      }
+
+      // 2. Pre-expiry renewal warning popup (<= 7 days left)
+      if (state.user.isPro && exp > now) {
+        const daysLeft = Math.ceil((exp - now) / 86400000);
+        if (daysLeft <= 7) {
+          const warnKey = "sb_ren_warn_" + state.user.phone + "_" + todayIso();
+          let warnedToday = false;
+          try { warnedToday = localStorage.getItem(warnKey) === "1"; } catch (_) {}
+          if (!warnedToday) {
+            try { localStorage.setItem(warnKey, "1"); } catch (_) {}
+            document.getElementById("renBadge").textContent = en ? ("EXPIRES IN " + daysLeft + " DAYS") : (daysLeft + " நாட்களில் முடிவடைகிறது");
+            document.getElementById("renBadge").className = "px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold";
+            document.getElementById("renTitle").textContent = en ? "Renew Your Pro Plan Soon" : "உங்கள் ப்ரோ திட்டம் முடிவடைய உள்ளது";
+            document.getElementById("renDesc").textContent = en
+              ? "Your Pro validity ends in " + daysLeft + " day(s). Renew now for ₹" + state.config.price + " to extend by 1 full year without interruption!"
+              : "உங்கள் ப்ரோ காலம் இன்னும் " + daysLeft + " நாட்களில் முடிவடைகிறது. தடையின்றி தொடர இப்போதே ₹" + state.config.price + " கட்டி 1 வருடம் நீட்டிக்கவும்!";
+            document.getElementById("renNowBtn").textContent = en
+              ? ("Renew Early (₹" + state.config.price + " / +1 Year) →")
+              : ("இப்போதே புதுப்பிக்கவும் (₹" + state.config.price + ") →");
+            document.getElementById("renLaterBtn").textContent = en ? "Remind Me Tomorrow" : "நாளை நினைவூட்டு";
+            openModal("renewalModal");
+          }
         }
-      } catch (err) {}
+      }
+    }
+
+    document.getElementById("renNowBtn").addEventListener("click", function () {
+      closeModal("renewalModal");
+      openModal("upgradeModal");
+    });
+
+    document.getElementById("upgradeReqForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!state.user) return;
+      const en = state.lang === "en";
+      const utr = document.getElementById("upUtr").value.trim();
+      if (utr.length < 6) {
+        showToast(en ? "Enter valid Cashfree Payment ID / UTR (min 6 chars)." : "சரியான Cashfree Payment ID / UTR நம்பரை உள்ளிடவும்.");
+        return;
+      }
+      const btn = document.getElementById("upSubmitBtn");
+      btn.disabled = true;
+      await activateProAuto(utr, "utr-auto");
       btn.disabled = false;
       e.target.reset();
-      closeModal("upgradeModal");
-      showToast("Pro கோரிக்கை அனுப்பப்பட்டது! Admin ஒப்புதலுக்குப் பிறகு அன்லாக் ஆகும் ✅");
-      const waMsg = `SeetuBook Pro Activation Request\nName: ${state.user.name}\nPhone: ${state.user.phone}\nAmount: ₹${state.config.price}\nUTR/Ref: ${utr}\nDevice: ${DEVICE_ID}`;
-      window.open(`https://wa.me/91${ADMIN_PHONE}?text=${encodeURIComponent(waMsg)}`, "_blank", "noopener");
     });
 
     // ==================== BACKUP, RESTORE & PRINT ====================
@@ -2128,6 +2249,9 @@
           return;
         }
         const savedProf = await idbGet("profile_" + phoneKey);
+        let planChosenLS = false;
+        try { planChosenLS = localStorage.getItem("sb_plan_chosen_" + phoneKey) === "1"; } catch (_) {}
+        const alreadyChosePlan = !!(savedProf && savedProf.planChosen) || planChosenLS || (intent === "signin" && !!savedProf);
         const selectedMode = document.getElementById("authMode").value || (savedProf && savedProf.appMode) || "chit";
         const prof = {
           name,
@@ -2135,9 +2259,11 @@
           email: u.email || "",
           pinHash: "",
           appMode: selectedMode,
+          planChosen: alreadyChosePlan,
+          wasPro: !!(check.isPro || check.expiresAt > 0 || (savedProf && savedProf.wasPro)),
           deviceId: DEVICE_ID,
           isPro: check.isPro,
-          expiresAt: check.expiresAt
+          expiresAt: check.expiresAt || (savedProf && savedProf.expiresAt ? savedProf.expiresAt : 0)
         };
         await idbSet("profile_" + phoneKey, prof);
         await idbSet("last_active_phone", phoneKey);
@@ -2145,8 +2271,15 @@
         await loadLedgerData(phoneKey);
         document.getElementById("authGate").classList.add("hidden");
         renderAll();
-        if (!check.isPro) openModal("planModal");
-        showToast(intent === "signup" ? "புதிய கணக்கு தொடங்கியது ✅" : "Google Login வெற்றி ✅");
+        if (window.__pendingCashfreeProPaid) {
+          window.__pendingCashfreeProPaid = false;
+          await activateProAuto("CASHFREE-REDIRECT-" + Date.now(), "cashfree-redirect");
+        } else if (!check.isPro && !alreadyChosePlan) {
+          openModal("planModal");
+        } else {
+          checkProValidityAndPopups();
+        }
+        showToast(state.lang === "en" ? "Google Login Successful ✅" : (intent === "signup" ? "புதிய கணக்கு தொடங்கியது ✅" : "Google Login வெற்றி ✅"));
       } catch (err) {
         const code = err && err.code ? " (" + err.code + ")" : "";
         errBox.textContent = "Google Login முடியவில்லை" + code + ". Firebase Console → Auth → Google ON + Authorized Domain சரிபார்க்கவும்.";
@@ -2160,12 +2293,21 @@
     document.getElementById("googleSignupBtn").addEventListener("click", function () { handleGoogleAuth("signup"); });
     document.getElementById("googleSigninBtn").addEventListener("click", function () { handleGoogleAuth("signin"); });
 
-    document.getElementById("chooseBasicPlanBtn").addEventListener("click", function () {
+    async function markPlanChosen() {
+      if (!state.user) return;
+      state.user.planChosen = true;
+      await idbSet("profile_" + state.user.phone, state.user);
+      try { localStorage.setItem("sb_plan_chosen_" + state.user.phone, "1"); } catch (_) {}
+    }
+
+    document.getElementById("chooseBasicPlanBtn").addEventListener("click", async function () {
+      await markPlanChosen();
       closeModal("planModal");
-      showToast("Basic Free Plan தொடங்கியது ✅");
+      showToast(state.lang === "en" ? "Basic Free Plan started ✅" : "இலவச அடிப்படை திட்டம் தொடங்கியது ✅");
     });
 
-    document.getElementById("chooseProPlanBtn").addEventListener("click", function () {
+    document.getElementById("chooseProPlanBtn").addEventListener("click", async function () {
+      await markPlanChosen();
       closeModal("planModal");
       openModal("upgradeModal");
     });
@@ -2261,14 +2403,14 @@
         planSub: "அடிப்படை (இலவசம்) அல்லது ப்ரோ (₹299 / 1 வருடம்)",
         basicPlanName: "அடிப்படை திட்டம்",
         freeBadge: "இலவசம் (₹0)",
-        basicFeaturesHtml: "<li>• <b>1 சீட்டு குரூப்</b> (10 மெம்பர்கள் வரை)</li><li>• <b>5 டெய்லி வசூல்</b> வாடிக்கையாளர்கள்</li><li>• 1-டேப் வாட்ஸ்அப் ரசீது &amp; நினைவூட்டல்</li><li>• ஆஃப்லைன் சேமிப்பு + 1 போன் லாக்</li>",
+        basicFeaturesHtml: "<li>• <b>1 சீட்டு குரூப்</b> (10 மெம்பர்கள் வரை)</li><li>• <b>10 டெய்லி வசூல்</b> வாடிக்கையாளர்கள்</li><li>• 1-டேப் வாட்ஸ்அப் ரசீது &amp; நினைவூட்டல்</li><li>• ஆஃப்லைன் சேமிப்பு + 1 போன் லாக்</li>",
         btnStartBasic: "இலவசமாக தொடங்கு →",
         proPlanName: "SeetuBook Pro",
         proFeaturesHtml: "<li>✓ <b>அளவற்ற</b> சீட்டு குரூப்கள் &amp; மெம்பர்கள்</li><li>✓ <b>அளவற்ற</b> டெய்லி வசூல் வாடிக்கையாளர்கள்</li><li>✓ <b>1-டேப் டேட்டா பேக்கப் &amp; ரீஸ்டோர்</b></li><li>✓ <b>PDF அறிக்கை பதிவிறக்கம்</b></li><li>✓ பாதுகாப்பான Cashfree கட்டணம் + 1 போன் லாக்</li>",
         btnUnlockProPlan: "ப்ரோ அன்லாக் செய் (₹299) →",
         upgradeListHtml: "<li class='flex items-center gap-1.5'>✓ அளவற்ற சீட்டு குரூப்கள் &amp; மெம்பர்கள்</li><li class='flex items-center gap-1.5'>✓ அளவற்ற டெய்லி வசூல் &amp; கடன் கணக்குகள்</li><li class='flex items-center gap-1.5'>✓ 1-டேப் பேக்கப் / ரீஸ்டோர் &amp; PDF அறிக்கை</li><li class='flex items-center gap-1.5'>✓ 100% பாதுகாப்பான Cashfree கட்டணம் &amp; 1 போன் லாக்</li>",
         upAfterPay: "கட்டணம் செலுத்திய பிறகு கீழே சமர்ப்பிக்கவும்:",
-        btnSendProReq: "ப்ரோ அனுமதி கோரிக்கை அனுப்பு 🚀"
+        btnSendProReq: "உடனே ப்ரோ ஆக்டிவேட் செய் 🚀"
       },
       en: {
         authSub: "1-Device Secure Ledger • FixrService",
@@ -2360,14 +2502,14 @@
         planSub: "Basic (Free) or Pro (₹299 / 1 Year)",
         basicPlanName: "Basic Plan",
         freeBadge: "FREE (₹0)",
-        basicFeaturesHtml: "<li>• <b>1 Chit Group</b> (up to 10 members)</li><li>• <b>5 Daily Collection</b> customers</li><li>• 1-Tap WhatsApp Receipts &amp; Reminders</li><li>• Offline IndexedDB Storage + 1-Device Lock</li>",
+        basicFeaturesHtml: "<li>• <b>1 Chit Group</b> (up to 10 members)</li><li>• <b>10 Daily Collection</b> customers</li><li>• 1-Tap WhatsApp Receipts &amp; Reminders</li><li>• Offline IndexedDB Storage + 1-Device Lock</li>",
         btnStartBasic: "Start Free (Basic) →",
         proPlanName: "SeetuBook Pro",
         proFeaturesHtml: "<li>✓ <b>Unlimited</b> Chit Groups &amp; Members</li><li>✓ <b>Unlimited</b> Daily Collection Customers</li><li>✓ <b>1-Tap JSON Backup &amp; Restore</b></li><li>✓ <b>Print / Save PDF Statement</b></li><li>✓ Secure Cashfree Payment + 1-Device Lock</li>",
         btnUnlockProPlan: "Unlock Pro Features (₹299) →",
         upgradeListHtml: "<li class='flex items-center gap-1.5'>✓ Unlimited Chit Groups &amp; Members</li><li class='flex items-center gap-1.5'>✓ Unlimited Daily Collection Accounts</li><li class='flex items-center gap-1.5'>✓ 1-Tap Backup / Restore &amp; PDF Statement</li><li class='flex items-center gap-1.5'>✓ 100% Secure Cashfree Payment &amp; 1-Device Lock</li>",
         upAfterPay: "After completing payment, submit below:",
-        btnSendProReq: "Send Pro Activation Request 🚀"
+        btnSendProReq: "Activate Pro Instantly 🚀"
       }
     };
 
@@ -2411,6 +2553,11 @@
       document.getElementById("deviceBadgeTxt").textContent = "Device: " + DEVICE_ID;
       await openLocalDB();
       await loadRemoteConfig();
+      const params = new URLSearchParams(window.location.search);
+      const returnedFromCashfree = params.get("pro_paid") === "1";
+      if (returnedFromCashfree) {
+        try { window.history.replaceState({}, document.title, window.location.pathname); } catch (_) {}
+      }
       const lastPhone = await idbGet("last_active_phone");
       if (lastPhone) {
         const prof = await idbGet("profile_" + lastPhone);
@@ -2419,7 +2566,17 @@
             const btn = document.querySelector(`[data-mode-pick="${prof.appMode}"]`);
             if (btn) btn.click();
           }
+          if (returnedFromCashfree) {
+            state.user = prof;
+            await loadLedgerData(lastPhone);
+            document.getElementById("authGate").classList.add("hidden");
+            await activateProAuto("CASHFREE-REDIRECT-" + Date.now(), "cashfree-redirect");
+          }
+        } else if (returnedFromCashfree) {
+          window.__pendingCashfreeProPaid = true;
         }
+      } else if (returnedFromCashfree) {
+        window.__pendingCashfreeProPaid = true;
       }
       refreshIcons();
     })();

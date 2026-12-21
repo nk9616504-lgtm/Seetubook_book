@@ -83,62 +83,39 @@
         </p>
       </div>
 
-      <!-- Google Sign-In (1-Tap, No Password Needed) -->
-      <button type="button" id="googleLoginBtn" class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition mb-3">
-        <span class="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">G</span>
-        <span id="googleLoginTxt">Sign in with Google (பாஸ்வேர்டு தேவையில்லை)</span>
-      </button>
-
-      <div class="flex items-center gap-2 mb-3">
-        <div class="flex-1 h-px bg-slate-200"></div>
-        <span class="text-[10px] font-bold text-slate-400">OR PIN LOGIN</span>
-        <div class="flex-1 h-px bg-slate-200"></div>
+      <!-- App Mode Selector -->
+      <div class="mb-4">
+        <span id="lblAuthMode" class="block text-xs font-bold text-slate-700 mb-1.5">எந்த ஆப் வேண்டும்? (தேர்ந்தெடுக்கவும்)</span>
+        <div class="grid grid-cols-3 gap-1.5" id="authModeGroup">
+          <button type="button" data-mode-pick="chit" class="mode-pick-btn py-2.5 px-1.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-[11px] font-extrabold text-center transition">
+            📋 சீட்டு மட்டும்
+          </button>
+          <button type="button" data-mode-pick="kadan" class="mode-pick-btn py-2.5 px-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-[11px] font-bold text-center transition">
+            💰 டெய்லி வசூல்
+          </button>
+          <button type="button" data-mode-pick="both" class="mode-pick-btn py-2.5 px-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-[11px] font-bold text-center transition">
+            ⚡ ரெண்டும்
+          </button>
+        </div>
+        <input id="authMode" type="hidden" value="chit" />
       </div>
 
-      <!-- Clear Login / New User Sign Up Switch -->
-      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-3">
-        <button type="button" data-auth-tab="signup" class="auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-extrabold">புதிய கணக்கு (Sign Up)</button>
-        <button type="button" data-auth-tab="login" class="auth-tab-btn py-1.5 rounded-lg text-slate-600 text-xs font-bold">பழைய கணக்கு (Login)</button>
-      </div>
-      <input id="authTabMode" type="hidden" value="signup" />
-
-      <form id="authForm" class="space-y-3">
-        <div id="authNameWrap">
-          <label for="authName" id="lblAuthName" class="block text-xs font-bold text-slate-700 mb-1">உங்கள் பெயர் / கடை பெயர்</label>
-          <input id="authName" type="text" placeholder="உதா: முருகன் சீட்டு / ஸ்ரீ பாலாஜி" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div>
-          <label for="authPhone" id="lblAuthPhone" class="block text-xs font-bold text-slate-700 mb-1">10 இலக்க மொபைல் நம்பர்</label>
-          <input id="authPhone" type="tel" inputmode="numeric" maxlength="10" required placeholder="98XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div>
-          <label for="authPin" id="lblAuthPin" class="block text-xs font-bold text-slate-700 mb-1">4 இலக்க பாதுகாப்பு PIN (ஆப் லாக்)</label>
-          <input id="authPin" type="password" inputmode="numeric" maxlength="4" required placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-
-        <div>
-          <span id="lblAuthMode" class="block text-xs font-bold text-slate-700 mb-1.5">எந்த ஆப் வேண்டும்? (தேர்ந்தெடுக்கவும்)</span>
-          <div class="grid grid-cols-3 gap-1.5" id="authModeGroup">
-            <button type="button" data-mode-pick="chit" class="mode-pick-btn py-2 px-1.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-[11px] font-extrabold text-center transition">
-              📋 சீட்டு மட்டும்
-            </button>
-            <button type="button" data-mode-pick="kadan" class="mode-pick-btn py-2 px-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-[11px] font-bold text-center transition">
-              💰 டெய்லி வசூல்
-            </button>
-            <button type="button" data-mode-pick="both" class="mode-pick-btn py-2 px-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-[11px] font-bold text-center transition">
-              ⚡ ரெண்டும்
-            </button>
-          </div>
-          <input id="authMode" type="hidden" value="chit" />
-        </div>
-
-        <div id="authErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
-
-        <button type="submit" id="authSubmitBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
-          <i data-lucide="lock-open" class="w-4 h-4"></i>
-          <span id="authSubmitTxt">பாதுகாப்பாக உள்நுழை</span>
+      <!-- Google-Only Sign Up & Sign In (No Password Needed) -->
+      <div class="space-y-2.5">
+        <button type="button" id="googleSignupBtn" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 transition">
+          <span class="w-5 h-5 rounded-full bg-white text-emerald-700 text-xs font-black flex items-center justify-center shadow-sm">G</span>
+          <span id="googleSignupTxt">புதிய கணக்கு தொடங்கு (Sign up with Google)</span>
         </button>
-      </form>
+
+        <button type="button" id="googleSigninBtn" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-800 text-xs font-extrabold shadow-sm flex items-center justify-center gap-2.5 transition">
+          <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-800 text-xs font-black flex items-center justify-center border border-slate-200">G</span>
+          <span id="googleSigninTxt">ஏற்கனவே கணக்கு உள்ளதா? (Sign in with Google)</span>
+        </button>
+      </div>
+
+      <p class="text-[11px] text-slate-500 text-center mt-3">பாஸ்வேர்டு அல்லது PIN தேவையில்லை — 1-Tap Google பாதுகாப்பு.</p>
+
+      <div id="authErrorBox" class="hidden mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
 
       <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
         <span id="deviceBadgeTxt" class="font-mono">Device ID: ...</span>
@@ -1018,77 +995,7 @@
       return { isPro, expiresAt, blocked, deviceConflict };
     }
 
-    // ==================== AUTH FORM HANDLER ====================
-    document.getElementById("authForm").addEventListener("submit", async function (e) {
-      e.preventDefault();
-      const name = document.getElementById("authName").value.trim();
-      const phone = document.getElementById("authPhone").value.replace(/\D/g, "").slice(-10);
-      const pin = document.getElementById("authPin").value.trim();
-      const errBox = document.getElementById("authErrorBox");
-      errBox.classList.add("hidden");
-
-      if (phone.length !== 10) {
-        errBox.textContent = "சரியான 10 இலக்க மொபைல் நம்பரை உள்ளிடவும்.";
-        errBox.classList.remove("hidden");
-        return;
-      }
-      if (!/^\d{4}$/.test(pin)) {
-        errBox.textContent = "4 இலக்க எண் PIN உள்ளிடவும் (உதா: 1234).";
-        errBox.classList.remove("hidden");
-        return;
-      }
-
-      const pinHash = await sha256Hex("SB_SALT_V1::" + phone + "::" + pin);
-      const savedProfile = await idbGet("profile_" + phone);
-
-      if (savedProfile && savedProfile.pinHash && savedProfile.pinHash !== pinHash) {
-        errBox.textContent = "தவறான 4 இலக்க PIN! சரியான PIN உள்ளிடவும்.";
-        errBox.classList.remove("hidden");
-        return;
-      }
-
-      const btn = document.getElementById("authSubmitBtn");
-      btn.disabled = true;
-      document.getElementById("authSubmitTxt").textContent = "சரிபார்க்கிறது...";
-
-      const check = await verifyLicenseAndDevice(phone, name, true);
-
-      btn.disabled = false;
-      document.getElementById("authSubmitTxt").textContent = state.lang === "en" ? "Unlock Securely" : "பாதுகாப்பாக உள்நுழை";
-
-      if (check.blocked) {
-        errBox.textContent = "இந்த கணக்கு Admin-ஆல் தற்காலிகமாக லாக் செய்யப்பட்டுள்ளது. தொடர்பு: " + ADMIN_PHONE;
-        errBox.classList.remove("hidden");
-        return;
-      }
-      if (check.deviceConflict) {
-        errBox.textContent = "1-Device Lock பாதுகாப்பு: இந்த நம்பர் ஏற்கனவே வேறொரு போனில் லாகின் செய்யப்பட்டுள்ளது. போன் மாற்ற Admin (" + ADMIN_PHONE + ") தொடர்பு கொள்ளவும்.";
-        errBox.classList.remove("hidden");
-        return;
-      }
-
-      const selectedMode = document.getElementById("authMode").value || (savedProfile && savedProfile.appMode) || "chit";
-      const profile = {
-        name: name || (savedProfile ? savedProfile.name : "User"),
-        phone,
-        pinHash,
-        appMode: selectedMode,
-        deviceId: DEVICE_ID,
-        isPro: check.isPro,
-        expiresAt: check.expiresAt
-      };
-      await idbSet("profile_" + phone, profile);
-      await idbSet("last_active_phone", phone);
-
-      state.user = profile;
-      await loadLedgerData(phone);
-      document.getElementById("authGate").classList.add("hidden");
-      renderAll();
-      if (!check.isPro) {
-        openModal("planModal");
-      }
-      showToast(check.isPro ? "SeetuBook Pro அன்லாக் ஆனது ✅" : "பாதுகாப்பாக உள்நுழைந்தீர்கள் ✅");
-    });
+    // ==================== GOOGLE-ONLY AUTH (NO PIN FORM) ====================
 
     // ==================== NAVIGATION ====================
     function switchView(view) {
@@ -1584,26 +1491,6 @@
       const closeBtn = e.target.closest("[data-close]");
       if (closeBtn) { closeModal(closeBtn.getAttribute("data-close")); return; }
 
-      const authTab = e.target.closest("[data-auth-tab]");
-      if (authTab) {
-        const t = authTab.getAttribute("data-auth-tab");
-        document.getElementById("authTabMode").value = t;
-        document.querySelectorAll(".auth-tab-btn").forEach(b => {
-          const on = b.getAttribute("data-auth-tab") === t;
-          b.className = on
-            ? "auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-extrabold"
-            : "auth-tab-btn py-1.5 rounded-lg text-slate-600 text-xs font-bold";
-        });
-        document.getElementById("authNameWrap").classList.toggle("hidden", t === "login");
-        document.getElementById("lblAuthPin").textContent = t === "signup"
-          ? "புதிய 4 இலக்க PIN உருவாக்கு (உதா: 1234)"
-          : "உங்கள் 4 இலக்க PIN உள்ளிடவும்";
-        document.getElementById("authSubmitTxt").textContent = t === "signup"
-          ? "புதிய கணக்கு தொடங்கு (Sign Up)"
-          : "பாதுகாப்பாக உள்நுழை (Login)";
-        return;
-      }
-
       const modePick = e.target.closest("[data-mode-pick]");
       if (modePick) {
         const m = modePick.getAttribute("data-mode-pick");
@@ -1940,7 +1827,6 @@
     document.getElementById("kadanFilterSelect").addEventListener("change", renderKadanView);
 
     document.getElementById("lockAppBtn").addEventListener("click", function () {
-      document.getElementById("authPin").value = "";
       document.getElementById("authGate").classList.remove("hidden");
       showToast("ஆப் லாக் செய்யப்பட்டது 🔒");
     });
@@ -1948,7 +1834,7 @@
     document.getElementById("logoutBtn").addEventListener("click", async function () {
       await idbSet("last_active_phone", "");
       state.user = null;
-      document.getElementById("authPin").value = "";
+      try { if (window.fbAuth) await window.fbAuth.signOut(); } catch (_) {}
       document.getElementById("authGate").classList.remove("hidden");
       showToast("Logout செய்யப்பட்டது.");
     });
@@ -1969,17 +1855,22 @@
       showToast(check.isPro ? "SeetuBook Pro Active ✅" : "தற்போது Free Plan-ல் உள்ளது.");
     });
 
-    // ==================== GOOGLE SIGN-IN & PLAN PICKER ====================
-    document.getElementById("googleLoginBtn").addEventListener("click", async function () {
+    // ==================== GOOGLE SIGN-UP / SIGN-IN & PLAN PICKER ====================
+    async function handleGoogleAuth(intent) {
       const errBox = document.getElementById("authErrorBox");
+      const btnSignup = document.getElementById("googleSignupBtn");
+      const btnSignin = document.getElementById("googleSigninBtn");
       errBox.classList.add("hidden");
       if (!window.fbAuth || !firebase.auth.GoogleAuthProvider) {
-        errBox.textContent = "Google Login இப்போது கிடைக்கவில்லை — PIN Sign Up / Login பயன்படுத்தவும்.";
+        errBox.textContent = "இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும் (Google Auth ஏற்றப்படவில்லை).";
         errBox.classList.remove("hidden");
         return;
       }
+      btnSignup.disabled = true;
+      btnSignin.disabled = true;
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
         const res = await window.fbAuth.signInWithPopup(provider);
         const u = res.user;
         const phoneKey = (u.phoneNumber ? u.phoneNumber.replace(/\D/g, "").slice(-10) : "") || ("G" + u.uid.slice(0, 10));
@@ -1995,7 +1886,8 @@
           errBox.classList.remove("hidden");
           return;
         }
-        const selectedMode = document.getElementById("authMode").value || "chit";
+        const savedProf = await idbGet("profile_" + phoneKey);
+        const selectedMode = document.getElementById("authMode").value || (savedProf && savedProf.appMode) || "chit";
         const prof = {
           name,
           phone: phoneKey,
@@ -2013,12 +1905,19 @@
         document.getElementById("authGate").classList.add("hidden");
         renderAll();
         if (!check.isPro) openModal("planModal");
-        showToast("Google Login வெற்றி ✅");
+        showToast(intent === "signup" ? "புதிய கணக்கு தொடங்கியது ✅" : "Google Login வெற்றி ✅");
       } catch (err) {
-        errBox.textContent = "Google Login முடியவில்லை (Firebase Console → Auth → Google ON + Authorized Domain சரிபார்க்கவும்).";
+        const code = err && err.code ? " (" + err.code + ")" : "";
+        errBox.textContent = "Google Login முடியவில்லை" + code + ". Firebase Console → Auth → Google ON + Authorized Domain சரிபார்க்கவும்.";
         errBox.classList.remove("hidden");
+      } finally {
+        btnSignup.disabled = false;
+        btnSignin.disabled = false;
       }
-    });
+    }
+
+    document.getElementById("googleSignupBtn").addEventListener("click", function () { handleGoogleAuth("signup"); });
+    document.getElementById("googleSigninBtn").addEventListener("click", function () { handleGoogleAuth("signin"); });
 
     document.getElementById("chooseBasicPlanBtn").addEventListener("click", function () {
       closeModal("planModal");
@@ -2044,7 +1943,8 @@
       document.getElementById("qaUpgradeTxt").textContent = en ? "Unlock Pro" : "Pro அன்லாக்";
       document.getElementById("chitsHeading").textContent = en ? "Chit Groups" : "சீட்டு குரூப்கள்";
       document.getElementById("kadanHeading").textContent = en ? "Kadan & Daily Collection" : "கடன் & டெய்லி கலெக்‌ஷன்";
-      document.getElementById("authSubmitTxt").textContent = en ? "Unlock Securely" : "பாதுகாப்பாக உள்நுழை";
+      document.getElementById("googleSignupTxt").textContent = en ? "Create Account (Sign up with Google)" : "புதிய கணக்கு தொடங்கு (Sign up with Google)";
+      document.getElementById("googleSigninTxt").textContent = en ? "Already have an account? (Sign in with Google)" : "ஏற்கனவே கணக்கு உள்ளதா? (Sign in with Google)";
       document.querySelector('[data-i18n="navHome"]').textContent = en ? "Home" : "முகப்பு";
       document.querySelector('[data-i18n="navChits"]').textContent = en ? "Chits" : "சீட்டு";
       document.querySelector('[data-i18n="navKadan"]').textContent = en ? "Kadan" : "கடன்";
@@ -2062,8 +1962,6 @@
       if (lastPhone) {
         const prof = await idbGet("profile_" + lastPhone);
         if (prof) {
-          document.getElementById("authName").value = prof.name || "";
-          document.getElementById("authPhone").value = prof.phone || "";
           if (prof.appMode) {
             const btn = document.querySelector(`[data-mode-pick="${prof.appMode}"]`);
             if (btn) btn.click();

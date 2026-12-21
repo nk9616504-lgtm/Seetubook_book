@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SeetuBook • தமிழ் சீட்டு & டெய்லி கலெக்‌ஷன் மேனேஜர்</title>
+  <meta name="description" content="SeetuBook by FixrService — Offline-first Tamil Chit Fund & Daily Collection Ledger with 1-Tap WhatsApp Receipts and Device-Locked Pro Security." />
+  <meta name="theme-color" content="#0B1220" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --ink: #0F172A;
+      --brand: #059669;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      padding-bottom: 84px;
+      overflow-x: hidden;
+    }
+    .bento-hero {
+      background: radial-gradient(120% 120% at 100% 0%, #065F46 0%, #0B1220 58%, #0F172A 100%);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .card-soft {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlide 0.22s ease-out; }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden max-w-[92vw] px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-xl border border-slate-700/80 text-center"></div>
+
+  <!-- ==================== SECURE LOGIN / PIN LOCK GATE ==================== -->
+  <div id="authGate" class="fixed inset-0 z-[90] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/30">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold text-slate-900 leading-tight">SeetuBook</h1>
+            <p class="text-[11px] font-semibold text-emerald-700">1-Device Secure Ledger • FixrService</p>
+          </div>
+        </div>
+        <button type="button" id="authLangBtn" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">EN / தமிழ்</button>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 mb-4 flex items-start gap-2.5">
+        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5"></i>
+        <p id="authSecurityNote" class="text-[11px] text-emerald-900 leading-relaxed">
+          <b>100% பாதுகாப்பானது:</b> உங்கள் சீட்டு & கடன் கணக்குகள் உங்கள் போனிலேயே (IndexedDB) சேமிக்கப்படும். 1 லாகின் = 1 டிவைஸ் லாக் பாதுகாப்பு.
+        </p>
+      </div>
+
+      <form id="authForm" class="space-y-3.5">
+        <div>
+          <label for="authName" id="lblAuthName" class="block text-xs font-bold text-slate-700 mb-1">உங்கள் பெயர் / கடை பெயர்</label>
+          <input id="authName" type="text" required placeholder="உதா: முருகன் சீட்டு / ஸ்ரீ பாலாஜி" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="authPhone" id="lblAuthPhone" class="block text-xs font-bold text-slate-700 mb-1">10 இலக்க மொபைல் நம்பர்</label>
+          <input id="authPhone" type="tel" inputmode="numeric" maxlength="10" required placeholder="98XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="authPin" id="lblAuthPin" class="block text-xs font-bold text-slate-700 mb-1">4 இலக்க பாதுகாப்பு PIN (ஆப் லாக்)</label>
+          <input id="authPin" type="password" inputmode="numeric" maxlength="4" required placeholder="••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div id="authErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+        <button type="submit" id="authSubmitBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+          <i data-lucide="lock-open" class="w-4 h-4"></i>
+          <span id="authSubmitTxt">பாதுகாப்பாக உள்நுழை</span>
+        </button>
+      </form>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+        <span id="deviceBadgeTxt" class="font-mono">Device ID: ...</span>
+        <button type="button" id="openAdminFromAuthBtn" class="font-bold text-slate-700 hover:text-emerald-700 underline">Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-open-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-base font-extrabold tracking-tight text-slate-900 truncate">SeetuBook</span>
+            <span id="planPill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200">FREE</span>
+          </div>
+          <p id="headerUserSub" class="text-[11px] text-slate-500 truncate">தமிழ் சீட்டு & கடன் நோட்புக்</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="topUpgradeBtn" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-[11px] font-extrabold shadow-sm transition flex items-center gap-1">
+          <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+          <span id="topUpgradeTxt">PRO ₹299</span>
+        </button>
+        <button type="button" id="langToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">EN</button>
+        <button type="button" id="lockAppBtn" title="Lock App" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTAINER ==================== -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ========== VIEW 1: DASHBOARD (HOME BENTO) ========== -->
+    <section id="viewHome" class="space-y-4 animate-in">
+      <!-- Hero Bento Card -->
+      <div class="bento-hero rounded-3xl p-5 text-white shadow-xl relative overflow-hidden">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="glass-pill px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-200 inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="heroStatusTxt">ஆஃப்லைன் சேஃப் • 1-Device Lock</span>
+          </span>
+          <span id="heroDateTxt" class="text-[11px] text-slate-300 font-medium"></span>
+        </div>
+
+        <p id="heroLabel" class="text-xs text-slate-300 font-medium">இந்த மாத மொத்த சீட்டு வசூல்</p>
+        <div class="flex items-baseline justify-between gap-2 mt-1">
+          <h2 id="kpiMonthCollected" class="text-3xl font-extrabold tracking-tight">₹0</h2>
+          <span id="kpiPendingBadge" class="px-2.5 py-1 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold">பாக்கி: ₹0</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 mt-4">
+          <div class="glass-pill rounded-2xl p-2.5">
+            <p id="lblKpiChits" class="text-[10px] text-slate-300 font-semibold">சீட்டு குரூப்</p>
+            <p id="kpiChitCount" class="text-lg font-extrabold mt-0.5">0</p>
+          </div>
+          <div class="glass-pill rounded-2xl p-2.5">
+            <p id="lblKpiMembers" class="text-[10px] text-slate-300 font-semibold">மெம்பர்கள்</p>
+            <p id="kpiMemberCount" class="text-lg font-extrabold mt-0.5">0</p>
+          </div>
+          <div class="glass-pill rounded-2xl p-2.5">
+            <p id="lblKpiKadan" class="text-[10px] text-slate-300 font-semibold">கடன் பாக்கி</p>
+            <p id="kpiKadanBal" class="text-lg font-extrabold mt-0.5 text-amber-300">₹0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions Bento Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <button type="button" id="qaNewChitBtn" class="card-soft rounded-2xl p-3.5 text-left hover:border-emerald-400 transition group">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          </div>
+          <p id="qaNewChitTxt" class="text-xs font-extrabold text-slate-900">புதிய சீட்டு</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Chit Group</p>
+        </button>
+
+        <button type="button" id="qaNewKadanBtn" class="card-soft rounded-2xl p-3.5 text-left hover:border-blue-400 transition group">
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+            <i data-lucide="hand-coins" class="w-5 h-5"></i>
+          </div>
+          <p id="qaNewKadanTxt" class="text-xs font-extrabold text-slate-900">புதிய கடன்</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Daily Collection</p>
+        </button>
+
+        <button type="button" id="qaBackupBtn" class="card-soft rounded-2xl p-3.5 text-left hover:border-violet-400 transition group">
+          <div class="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+            <i data-lucide="download" class="w-5 h-5"></i>
+          </div>
+          <p id="qaBackupTxt" class="text-xs font-extrabold text-slate-900">பேக்கப் (Backup)</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Save JSON File</p>
+        </button>
+
+        <button type="button" id="qaUpgradeBtn" class="card-soft rounded-2xl p-3.5 text-left hover:border-amber-400 transition group bg-gradient-to-br from-amber-50 to-white">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+            <i data-lucide="crown" class="w-5 h-5"></i>
+          </div>
+          <p id="qaUpgradeTxt" class="text-xs font-extrabold text-slate-900">Pro அன்லாக்</p>
+          <p id="qaUpgradeSub" class="text-[10px] text-amber-700 font-bold mt-0.5">₹299 / 1 Year</p>
+        </button>
+      </div>
+
+      <!-- Free Plan Notice Banner (hidden if Pro) -->
+      <div id="freeBanner" class="rounded-2xl p-3.5 bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="freeBannerTitle" class="text-xs font-extrabold text-amber-950">முதல் 100 பேருக்கு ₹299 Launch Offer (1 Year Pro)</p>
+          <p id="freeBannerSub" class="text-[11px] text-amber-800 mt-0.5">Free: 1 சீட்டு குரூப் / 10 மெம்பர் • Pro: Unlimited + PDF + Backup</p>
+        </div>
+        <button type="button" id="freeBannerBtn" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shrink-0">Upgrade</button>
+      </div>
+
+      <!-- Pending Reminders Bento -->
+      <div class="card-soft rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="homePendingTitle" class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-rose-600"></i>
+            <span>பாக்கி உள்ளவர்கள் (1-Tap WhatsApp)</span>
+          </h3>
+          <span id="homePendingCount" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold">0</span>
+        </div>
+        <div id="homePendingList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ========== VIEW 2: CHIT MANAGER (சீட்டு) ========== -->
+    <section id="viewChits" class="hidden space-y-4 animate-in">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 id="chitsHeading" class="text-lg font-extrabold text-slate-900">சீட்டு குரூப்கள்</h2>
+          <p id="chitsSub" class="text-xs text-slate-500">1-Tap வசூல் டிக் & WhatsApp ரசீது</p>
+        </div>
+        <button type="button" id="addChitBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span id="addChitBtnTxt">புதிய சீட்டு</span>
+        </button>
+      </div>
+
+      <!-- Chit Selector Pills -->
+      <div id="chitTabsRow" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Active Chit Detail Card -->
+      <div id="activeChitBox" class="space-y-3"></div>
+    </section>
+
+    <!-- ========== VIEW 3: KADAN / DAILY COLLECTION (கடன்) ========== -->
+    <section id="viewKadan" class="hidden space-y-4 animate-in">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 id="kadanHeading" class="text-lg font-extrabold text-slate-900">கடன் & டெய்லி கலெக்‌ஷன்</h2>
+          <p id="kadanSub" class="text-xs text-slate-500">தினசரி / வார / மாதாந்திர வசூல் கணக்கு</p>
+        </div>
+        <button type="button" id="addKadanBtn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span id="addKadanBtnTxt">புதிய கடன்</span>
+        </button>
+      </div>
+
+      <!-- Search & Filter -->
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="kadanSearchInput" type="text" placeholder="பெயர் அல்லது நம்பர் தேடு..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <select id="kadanFilterSelect" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700">
+          <option value="all">அனைத்தும்</option>
+          <option value="pending">பாக்கி உள்ளவை</option>
+          <option value="closed">முடிந்தவை</option>
+        </select>
+      </div>
+
+      <div id="kadanList" class="space-y-3"></div>
+    </section>
+
+    <!-- ========== VIEW 4: SETTINGS, SECURITY & ADMIN ========== -->
+    <section id="viewSettings" class="hidden space-y-4 animate-in">
+      <!-- Account & License Status Card -->
+      <div class="card-soft rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 id="setAccTitle" class="text-sm font-extrabold text-slate-900">உங்கள் கணக்கு & பாதுகாப்பு</h3>
+          <span id="setPlanBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700">FREE</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="text-[10px] text-slate-500 block">பெயர்</span>
+            <b id="setUserName" class="text-slate-900">—</b>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="text-[10px] text-slate-500 block">மொபைல்</span>
+            <b id="setUserPhone" class="text-slate-900">—</b>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="text-[10px] text-slate-500 block">Device Lock ID</span>
+            <b id="setDeviceId" class="text-slate-700 font-mono text-[11px]">—</b>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="text-[10px] text-slate-500 block">Pro Validity</span>
+            <b id="setExpiryTxt" class="text-emerald-700">Free Plan</b>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" id="syncLicenseBtn" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Verify Pro Status</span>
+          </button>
+          <button type="button" id="logoutBtn" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">Logout</button>
+        </div>
+      </div>
+
+      <!-- Backup & Restore Card -->
+      <div class="card-soft rounded-3xl p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="hard-drive" class="w-4 h-4 text-violet-600"></i>
+          <span>டேட்டா பேக்கப் & ரீஸ்டோர் (IndexedDB)</span>
+        </h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          உங்கள் எல்லா சீட்டு & கடன் கணக்குகளும் உங்கள் போன் IndexedDB-ல சேமிக்கப்பட்டுள்ளது. வாரம் ஒருமுறை Backup ஃபைல் டவுன்லோட் பண்ணி உங்கள் WhatsApp-ல சேவ் பண்ணிக்கோங்க.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="exportBackupBtn" class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export Backup</span>
+          </button>
+          <label for="importBackupFile" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>Restore JSON</span>
+          </label>
+          <input id="importBackupFile" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <button type="button" id="printReportBtn" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Print / Save PDF Statement</span>
+        </button>
+      </div>
+
+      <!-- Admin Control Entry -->
+      <div class="card-soft rounded-3xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-extrabold text-slate-900">Owner Admin Control Panel</p>
+          <p class="text-[11px] text-slate-500">Pro Activate • Block • Device Reset • Price Change</p>
+        </div>
+        <button type="button" id="openAdminBtn" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Open Admin</button>
+      </div>
+
+      <!-- Legal Disclaimer -->
+      <div class="rounded-2xl p-3.5 bg-slate-100 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+        <b>முக்கிய அறிவிப்பு (Disclaimer):</b> SeetuBook (by FixrService) என்பது தனிப்பட்ட கணக்குகளைப் பதிவு செய்யும் டிஜிட்டல் நோட்புக் (Personal Bookkeeping Ledger) மட்டுமே. இது எந்த சீட்டு நிதியையும் நடத்தவோ, கடன் வழங்கவோ அல்லது டெபாசிட் வசூலிக்கவோ இல்லை. அனைத்து தரவுகளும் பயனரின் சாதனத்திலேயே சேமிக்கப்படும்.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 px-2 py-1.5">
+      <button type="button" data-nav="home" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-emerald-700 font-extrabold">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span class="text-[10px] mt-0.5" data-i18n="navHome">முகப்பு</span>
+      </button>
+      <button type="button" data-nav="chits" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-semibold">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span class="text-[10px] mt-0.5" data-i18n="navChits">சீட்டு</span>
+      </button>
+      <button type="button" data-nav="kadan" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-semibold">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+        <span class="text-[10px] mt-0.5" data-i18n="navKadan">கடன்</span>
+      </button>
+      <button type="button" data-nav="settings" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-semibold">
+        <i data-lucide="shield" class="w-5 h-5"></i>
+        <span class="text-[10px] mt-0.5" data-i18n="navSettings">அமைப்பு</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: NEW CHIT GROUP ==================== -->
+  <div id="chitModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">புதிய சீட்டு குரூப்</h3>
+        <button type="button" data-close="chitModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="chitForm" class="space-y-3">
+        <div>
+          <label for="cTitle" class="block text-xs font-bold text-slate-700 mb-1">சீட்டு பெயர் *</label>
+          <input id="cTitle" type="text" required placeholder="உதா: ₹1 லட்சம் சீட்டு (2026)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="cAmount" class="block text-xs font-bold text-slate-700 mb-1">மொத்த சீட்டு தொகை (₹) *</label>
+            <input id="cAmount" type="number" min="1000" required placeholder="100000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cInstallment" class="block text-xs font-bold text-slate-700 mb-1">ஒரு தவணை (₹) *</label>
+            <input id="cInstallment" type="number" min="100" required placeholder="5000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="cMonths" class="block text-xs font-bold text-slate-700 mb-1">மொத்த மாதங்கள் *</label>
+            <input id="cMonths" type="number" min="2" max="60" required value="20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cFreq" class="block text-xs font-bold text-slate-700 mb-1">கால அளவு</label>
+            <select id="cFreq" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="மாதம்">மாதாந்திரம் (Monthly)</option>
+              <option value="வாரம்">வாராந்திரம் (Weekly)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">சீட்டு உருவாக்கு ✅</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD CHIT MEMBER ==================== -->
+  <div id="memberModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">புதிய மெம்பர் சேர்க்க</h3>
+        <button type="button" data-close="memberModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="memberForm" class="space-y-3">
+        <div>
+          <label for="mName" class="block text-xs font-bold text-slate-700 mb-1">மெம்பர் பெயர் *</label>
+          <input id="mName" type="text" required placeholder="உதா: கார்த்திக்" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label for="mPhone" class="block text-xs font-bold text-slate-700 mb-1">WhatsApp நம்பர் (10 இலக்கம்) *</label>
+          <input id="mPhone" type="tel" inputmode="numeric" maxlength="10" required placeholder="98XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">மெம்பர் சேர் ✅</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RECORD AUCTION / WINNER ==================== -->
+  <div id="auctionModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">சீட்டு எடுத்தவர் பதிவு</h3>
+        <button type="button" data-close="auctionModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="auctionForm" class="space-y-3">
+        <div>
+          <label for="aWinner" class="block text-xs font-bold text-slate-700 mb-1">சீட்டு எடுத்த மெம்பர் *</label>
+          <select id="aWinner" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label for="aPayout" class="block text-xs font-bold text-slate-700 mb-1">கொடுத்த தொகை (₹) *</label>
+          <input id="aPayout" type="number" min="100" required placeholder="88000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">பதிவு செய் 🏆</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEW KADAN ==================== -->
+  <div id="kadanModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">புதிய கடன் / டெய்லி கலெக்‌ஷன்</h3>
+        <button type="button" data-close="kadanModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="kadanForm" class="space-y-3">
+        <div>
+          <label for="kName" class="block text-xs font-bold text-slate-700 mb-1">வாடிக்கையாளர் பெயர் *</label>
+          <input id="kName" type="text" required placeholder="உதா: சரவணன் டீக்கடை" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label for="kPhone" class="block text-xs font-bold text-slate-700 mb-1">WhatsApp நம்பர் *</label>
+          <input id="kPhone" type="tel" inputmode="numeric" maxlength="10" required placeholder="98XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="kTotal" class="block text-xs font-bold text-slate-700 mb-1">மொத்த தொகை (₹) *</label>
+            <input id="kTotal" type="number" min="100" required placeholder="10000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="kCycle" class="block text-xs font-bold text-slate-700 mb-1">வசூல் முறை</label>
+            <select id="kCycle" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="தினசரி">தினசரி (Daily)</option>
+              <option value="வாரம்">வாரம் (Weekly)</option>
+              <option value="மாதம்">மாதம் (Monthly)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="kNote" class="block text-xs font-bold text-slate-700 mb-1">குறிப்பு (Optional)</label>
+          <input id="kNote" type="text" placeholder="உதா: 100 நாள் தினசரி ₹100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">சேவ் செய் ✅</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: COLLECT KADAN PAYMENT ==================== -->
+  <div id="collectModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="collectModalTitle" class="text-base font-extrabold text-slate-900">வசூல் பதிவு</h3>
+        <button type="button" data-close="collectModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="collectForm" class="space-y-3">
+        <input id="collectKadanId" type="hidden" />
+        <div>
+          <label for="collectAmt" class="block text-xs font-bold text-slate-700 mb-1">இன்று வசூலித்த தொகை (₹) *</label>
+          <input id="collectAmt" type="number" min="1" required placeholder="500" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div>
+          <label for="collectNote" class="block text-xs font-bold text-slate-700 mb-1">குறிப்பு (Cash / UPI)</label>
+          <input id="collectNote" type="text" value="Cash" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">வசூல் சேர் & WhatsApp ரசீது ✅</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRO UPGRADE (CASHFREE) ==================== -->
+  <div id="upgradeModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i data-lucide="crown" class="w-4 h-4"></i></span>
+          <h3 class="text-base font-extrabold text-slate-900">SeetuBook Pro</h3>
+        </div>
+        <button type="button" data-close="upgradeModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 text-white mb-4">
+        <span id="upOfferBadge" class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">முதல் 100 பேருக்கு Launch Offer</span>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="upPriceDisplay" class="text-3xl font-extrabold">₹299</span>
+          <span class="text-xs text-emerald-200 font-semibold">/ 1 Year Pro • 1 Device</span>
+        </div>
+        <ul class="mt-3 space-y-1.5 text-xs text-slate-200">
+          <li class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i> Unlimited சீட்டு குரூப்கள் & மெம்பர்கள்</li>
+          <li class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i> Unlimited கடன் / டெய்லி கலெக்‌ஷன் கணக்குகள்</li>
+          <li class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i> 1-Tap Backup / Restore & PDF Statement</li>
+          <li class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i> 100% Secure Cashfree Payment & 1-Device Lock</li>
+        </ul>
+      </div>
+
+      <a id="cashfreePayLink" href="https://payments.cashfree.com/forms?code=fixr-partner" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 mb-4">
+        <i data-lucide="shield-check" class="w-4 h-4"></i>
+        <span id="upPayBtnTxt">Pay ₹299 Securely (Cashfree)</span>
+      </a>
+
+      <form id="upgradeReqForm" class="space-y-2.5 pt-3 border-t border-slate-200">
+        <p class="text-xs font-extrabold text-slate-800">கட்டணம் செலுத்திய பிறகு கீழே சமர்ப்பிக்கவும்:</p>
+        <input id="upUtr" type="text" required placeholder="Cashfree Payment ID / UTR Number *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <button type="submit" id="upSubmitBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
+          Pro Activation கோரிக்கை அனுப்பு 🚀
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: OWNER ADMIN PANEL ==================== -->
+  <div id="adminModal" class="fixed inset-0 z-[95] hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-lg bg-white rounded-3xl p-5 shadow-2xl animate-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-emerald-700"></i>
+          <span>SeetuBook Admin Control</span>
+        </h3>
+        <button type="button" data-close="adminModal" class="p-1.5 rounded-xl bg-slate-100 text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <!-- Admin PIN Login -->
+      <div id="adminLoginBox" class="space-y-3">
+        <p class="text-xs text-slate-600">உங்கள் FixrService Admin PIN உள்ளிடவும்:</p>
+        <input id="adminPinInput" type="password" placeholder="Admin PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <button type="button" id="adminUnlockBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">Unlock Admin Panel</button>
+      </div>
+
+      <!-- Admin Dashboard -->
+      <div id="adminDashBox" class="hidden space-y-4">
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <button type="button" data-admtab="reqs" class="adm-tab py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">Requests</button>
+          <button type="button" data-admtab="users" class="adm-tab py-1.5 rounded-lg text-slate-600">Licenses</button>
+          <button type="button" data-admtab="price" class="adm-tab py-1.5 rounded-lg text-slate-600">Price / Link</button>
+        </div>
+
+        <!-- Tab 1: Upgrade Requests -->
+        <div id="admTabReqs" class="space-y-2">
+          <div id="admReqList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Tab 2: Direct License & Device Lock Control -->
+        <div id="admTabUsers" class="hidden space-y-3">
+          <form id="admLicenseForm" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <p class="text-xs font-extrabold text-slate-800">Manual Pro Activate / Block / Device Reset</p>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="admPhone" type="tel" maxlength="10" required placeholder="User 10-digit Phone" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+              <input id="admDays" type="number" min="1" value="365" required placeholder="Days (365)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="submit" data-action="activate" class="py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">Activate Pro</button>
+              <button type="button" id="admResetDevBtn" class="py-2 rounded-xl bg-amber-500 text-white text-[11px] font-bold">Reset Device</button>
+              <button type="button" id="admBlockBtn" class="py-2 rounded-xl bg-rose-600 text-white text-[11px] font-bold">Block User</button>
+            </div>
+          </form>
+          <div id="admLicenseList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Tab 3: Live Price & Cashfree Link Control -->
+        <div id="admTabPrice" class="hidden space-y-3">
+          <form id="admConfigForm" class="space-y-2.5">
+            <div>
+              <label for="cfgPrice" class="block text-xs font-bold text-slate-700 mb-1">Pro Plan Price (₹)</label>
+              <input id="cfgPrice" type="number" min="1" value="299" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label for="cfgOffer" class="block text-xs font-bold text-slate-700 mb-1">Offer Badge Text</label>
+              <input id="cfgOffer" type="text" value="முதல் 100 பேருக்கு Launch Offer" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label for="cfgCashfreeUrl" class="block text-xs font-bold text-slate-700 mb-1">Cashfree Payment Form URL</label>
+              <input id="cfgCashfreeUrl" type="url" value="https://payments.cashfree.com/forms?code=fixr-partner" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Save Live Settings ✅</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== FIREBASE CONFIG (VERIFIED FIXR-3E9F5) ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBJD6enAs-kT2axXuS-NSvL9U5Tip7l10M",
+      authDomain: "fixr-3e9f5.firebaseapp.com",
+      projectId: "fixr-3e9f5",
+      storageBucket: "fixr-3e9f5.firebasestorage.app",
+      messagingSenderId: "41413564924",
+      appId: "1:41413564924:web:7df3033f5413161a4dba79",
+      measurementId: "G-02ZXCYWQ0G"
+    };
+    const ADMIN_PHONE = "9884334097";
+    const ADMIN_PIN_HASH = "9645139872a02412ab399741bdf78bacd1eeeabf39059facae9358470b17f35b";
+    const FREE_MAX_CHITS = 1;
+    const FREE_MAX_MEMBERS = 10;
+    const FREE_MAX_KADANS = 5;
+
+    let db = null;
+    try {
+      if (window.firebase && !firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      if (window.firebase) {
+        db = firebase.firestore();
+      }
+    } catch (e) {
+      db = null;
+    }
+
+    // ==================== STATE ====================
+    const state = {
+      lang: "ta",
+      view: "home",
+      user: null, // { name, phone, pinHash, deviceId, isPro, expiresAt, blocked }
+      config: {
+        price: 299,
+        offerText: "முதல் 100 பேருக்கு Launch Offer",
+        cashfreeUrl: "https://payments.cashfree.com/forms?code=fixr-partner"
+      },
+      chits: [],
+      kadans: [],
+      selectedChitId: null,
+      selectedMonth: 1,
+      adminUnlocked: false
+    };
+
+    // ==================== SECURITY & CRYPTO HELPERS ====================
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function sha256Hex(str) {
+      const buf = new TextEncoder().encode(str);
+      const hash = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function getOrCreateDeviceId() {
+      let id = "";
+      try { id = localStorage.getItem("seetubook_device_id") || ""; } catch (e) {}
+      if (!id) {
+        const rand = new Uint8Array(8);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(rand);
+        const hex = Array.from(rand).map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+        id = "SB-" + hex.slice(0, 4) + "-" + hex.slice(4, 8);
+        try { localStorage.setItem("seetubook_device_id", id); } catch (e) {}
+      }
+      return id;
+    }
+
+    const DEVICE_ID = getOrCreateDeviceId();
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      return "₹" + n.toLocaleString("en-IN");
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    }
+
+    function refreshIcons() {
+      if (window.lucide && lucide.createIcons) lucide.createIcons();
+    }
+
+    // ==================== INDEXEDDB LOCAL STORAGE ENGINE ====================
+    const DB_NAME = "SeetuBookLocalDB";
+    const DB_VERSION = 1;
+    let idbInstance = null;
+
+    function openLocalDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) { resolve(null); return; }
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = function (e) {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv");
+          };
+          req.onsuccess = function (e) {
+            idbInstance = e.target.result;
+            resolve(idbInstance);
+          };
+          req.onerror = function () { resolve(null); };
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbGet(key) {
+      return new Promise((resolve) => {
+        if (idbInstance) {
+          try {
+            const tx = idbInstance.transaction("kv", "readonly");
+            const req = tx.objectStore("kv").get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+            return;
+          } catch (e) {}
+        }
+        try {
+          const raw = localStorage.getItem("sb_" + key);
+          resolve(raw ? JSON.parse(raw) : null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbSet(key, val) {
+      return new Promise((resolve) => {
+        try { localStorage.setItem("sb_" + key, JSON.stringify(val)); } catch (e) {}
+        if (idbInstance) {
+          try {
+            const tx = idbInstance.transaction("kv", "readwrite");
+            tx.objectStore("kv").put(val, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+            return;
+          } catch (e) {}
+        }
+        resolve(true);
+      });
+    }
+
+    async function saveLedgerData() {
+      if (!state.user) return;
+      const key = "ledger_" + state.user.phone;
+      await idbSet(key, { chits: state.chits, kadans: state.kadans, updatedAt: Date.now() });
+    }
+
+    async function loadLedgerData(phone) {
+      const data = await idbGet("ledger_" + phone);
+      if (data && Array.isArray(data.chits)) {
+        state.chits = data.chits;
+        state.kadans = Array.isArray(data.kadans) ? data.kadans : [];
+      } else {
+        state.chits = [];
+        state.kadans = [];
+      }
+      if (state.chits.length && !state.selectedChitId) {
+        state.selectedChitId = state.chits[0].id;
+        state.selectedMonth = state.chits[0].currentMonth || 1;
+      }
+    }
+
+    // ==================== LIVE CONFIG & 1-DEVICE LICENSE VERIFICATION ====================
+    async function loadRemoteConfig() {
+      if (!db) return;
+      try {
+        const snap = await db.collection("seetubook_config").doc("settings").get();
+        if (snap.exists) {
+          const d = snap.data();
+          if (d.price) state.config.price = Number(d.price);
+          if (d.offerText) state.config.offerText = String(d.offerText);
+          if (d.cashfreeUrl) state.config.cashfreeUrl = String(d.cashfreeUrl);
+        }
+      } catch (e) {}
+      applyConfigUI();
+    }
+
+    function applyConfigUI() {
+      const p = formatINR(state.config.price);
+      document.getElementById("topUpgradeTxt").textContent = "PRO " + p;
+      document.getElementById("qaUpgradeSub").textContent = p + " / 1 Year";
+      document.getElementById("upPriceDisplay").textContent = p;
+      document.getElementById("upOfferBadge").textContent = state.config.offerText;
+      document.getElementById("upPayBtnTxt").textContent = "Pay " + p + " Securely (Cashfree)";
+      document.getElementById("cashfreePayLink").href = state.config.cashfreeUrl;
+      document.getElementById("freeBannerTitle").textContent = state.config.offerText + " (" + p + " / 1 Year Pro)";
+      document.getElementById("cfgPrice").value = state.config.price;
+      document.getElementById("cfgOffer").value = state.config.offerText;
+      document.getElementById("cfgCashfreeUrl").value = state.config.cashfreeUrl;
+    }
+
+    async function verifyLicenseAndDevice(phone, name, isFreshLogin) {
+      const deviceHash = await sha256Hex(DEVICE_ID + "::" + phone);
+      let isPro = false;
+      let expiresAt = 0;
+      let blocked = false;
+      let deviceConflict = false;
+
+      if (db) {
+        try {
+          const ref = db.collection("seetubook_licenses").doc(phone);
+          const snap = await ref.get();
+          if (snap.exists) {
+            const d = snap.data();
+            if (d.status === "blocked") {
+              blocked = true;
+            } else {
+              // Strict 1-Device Lock check
+              if (d.deviceHash && d.deviceHash !== deviceHash) {
+                deviceConflict = true;
+              } else {
+                if (!d.deviceHash) {
+                  await ref.update({ deviceHash: deviceHash, deviceId: DEVICE_ID, lastSeen: Date.now() });
+                } else {
+                  ref.update({ lastSeen: Date.now() }).catch(() => {});
+                }
+                if (d.status === "active" && Number(d.expiresAt || 0) > Date.now()) {
+                  isPro = true;
+                  expiresAt = Number(d.expiresAt);
+                }
+              }
+            }
+          } else if (isFreshLogin) {
+            // Register free account bound to this single device
+            await ref.set({
+              phone,
+              name,
+              status: "free",
+              deviceHash,
+              deviceId: DEVICE_ID,
+              expiresAt: 0,
+              createdAt: Date.now(),
+              lastSeen: Date.now()
+            });
+          }
+        } catch (e) {
+          // Offline fallback: trust cached validity within 72h grace period
+          if (state.user && state.user.phone === phone && state.user.isPro && state.user.expiresAt > Date.now()) {
+            isPro = true;
+            expiresAt = state.user.expiresAt;
+          }
+        }
+      }
+
+      return { isPro, expiresAt, blocked, deviceConflict };
+    }
+
+    // ==================== AUTH FORM HANDLER ====================
+    document.getElementById("authForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const name = document.getElementById("authName").value.trim();
+      const phone = document.getElementById("authPhone").value.replace(/\D/g, "").slice(-10);
+      const pin = document.getElementById("authPin").value.trim();
+      const errBox = document.getElementById("authErrorBox");
+      errBox.classList.add("hidden");
+
+      if (phone.length !== 10) {
+        errBox.textContent = "சரியான 10 இலக்க மொபைல் நம்பரை உள்ளிடவும்.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      if (!/^\d{4}$/.test(pin)) {
+        errBox.textContent = "4 இலக்க எண் PIN உள்ளிடவும் (உதா: 1234).";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const pinHash = await sha256Hex("SB_SALT_V1::" + phone + "::" + pin);
+      const savedProfile = await idbGet("profile_" + phone);
+
+      if (savedProfile && savedProfile.pinHash && savedProfile.pinHash !== pinHash) {
+        errBox.textContent = "தவறான 4 இலக்க PIN! சரியான PIN உள்ளிடவும்.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const btn = document.getElementById("authSubmitBtn");
+      btn.disabled = true;
+      document.getElementById("authSubmitTxt").textContent = "சரிபார்க்கிறது...";
+
+      const check = await verifyLicenseAndDevice(phone, name, true);
+
+      btn.disabled = false;
+      document.getElementById("authSubmitTxt").textContent = state.lang === "en" ? "Unlock Securely" : "பாதுகாப்பாக உள்நுழை";
+
+      if (check.blocked) {
+        errBox.textContent = "இந்த கணக்கு Admin-ஆல் தற்காலிகமாக லாக் செய்யப்பட்டுள்ளது. தொடர்பு: " + ADMIN_PHONE;
+        errBox.classList.remove("hidden");
+        return;
+      }
+      if (check.deviceConflict) {
+        errBox.textContent = "1-Device Lock பாதுகாப்பு: இந்த நம்பர் ஏற்கனவே வேறொரு போனில் லாகின் செய்யப்பட்டுள்ளது. போன் மாற்ற Admin (" + ADMIN_PHONE + ") தொடர்பு கொள்ளவும்.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const profile = {
+        name: name || (savedProfile ? savedProfile.name : "User"),
+        phone,
+        pinHash,
+        deviceId: DEVICE_ID,
+        isPro: check.isPro,
+        expiresAt: check.expiresAt
+      };
+      await idbSet("profile_" + phone, profile);
+      await idbSet("last_active_phone", phone);
+
+      state.user = profile;
+      await loadLedgerData(phone);
+      document.getElementById("authGate").classList.add("hidden");
+      renderAll();
+      showToast(check.isPro ? "SeetuBook Pro அன்லாக் ஆனது ✅" : "பாதுகாப்பாக உள்நுழைந்தீர்கள் ✅");
+    });
+
+    // ==================== NAVIGATION ====================
+    function switchView(view) {
+      state.view = view;
+      ["home", "chits", "kadan", "settings"].forEach(v => {
+        const el = document.getElementById("view" + v.charAt(0).toUpperCase() + v.slice(1));
+        if (el) el.classList.toggle("hidden", v !== view);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.getAttribute("data-nav") === view;
+        btn.classList.toggle("text-emerald-700", active);
+        btn.classList.toggle("font-extrabold", active);
+        btn.classList.toggle("text-slate-500", !active);
+        btn.classList.toggle("font-semibold", !active);
+      });
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchView(btn.getAttribute("data-nav")));
+    });
+
+    // ==================== RENDER DASHBOARD & ALL VIEWS ====================
+    function renderAll() {
+      if (!state.user) return;
+
+      // Header & Plan Badges
+      const isPro = !!state.user.isPro;
+      document.getElementById("headerUserSub").textContent = state.user.name + " • " + state.user.phone;
+      const planPill = document.getElementById("planPill");
+      planPill.textContent = isPro ? "PRO ★" : "FREE";
+      planPill.className = isPro
+        ? "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300"
+        : "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200";
+      document.getElementById("topUpgradeBtn").classList.toggle("hidden", isPro);
+      document.getElementById("freeBanner").classList.toggle("hidden", isPro);
+
+      // Date
+      document.getElementById("heroDateTxt").textContent = new Date().toLocaleDateString("ta-IN", { day: "numeric", month: "short", year: "numeric" });
+
+      // Compute KPIs
+      let totalCollected = 0;
+      let totalPending = 0;
+      let totalMembers = 0;
+      const pendingItems = [];
+
+      state.chits.forEach(chit => {
+        const mKey = String(chit.currentMonth || 1);
+        const mPay = (chit.payments && chit.payments[mKey]) || {};
+        totalMembers += chit.members.length;
+        chit.members.forEach(mem => {
+          if (mPay[mem.id] && mPay[mem.id].paid) {
+            totalCollected += Number(chit.installment) || 0;
+          } else {
+            totalPending += Number(chit.installment) || 0;
+            pendingItems.push({
+              type: "chit",
+              chitTitle: chit.title,
+              month: chit.currentMonth || 1,
+              freq: chit.freq || "மாதம்",
+              name: mem.name,
+              phone: mem.phone,
+              amount: Number(chit.installment) || 0
+            });
+          }
+        });
+      });
+
+      let kadanBalance = 0;
+      state.kadans.forEach(k => {
+        const paid = (k.txns || []).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const bal = Math.max(0, (Number(k.total) || 0) - paid);
+        kadanBalance += bal;
+        if (bal > 0) {
+          pendingItems.push({
+            type: "kadan",
+            name: k.name,
+            phone: k.phone,
+            amount: bal,
+            cycle: k.cycle
+          });
+        }
+      });
+
+      document.getElementById("kpiMonthCollected").textContent = formatINR(totalCollected);
+      document.getElementById("kpiPendingBadge").textContent = "பாக்கி: " + formatINR(totalPending);
+      document.getElementById("kpiChitCount").textContent = String(state.chits.length);
+      document.getElementById("kpiMemberCount").textContent = String(totalMembers);
+      document.getElementById("kpiKadanBal").textContent = formatINR(kadanBalance);
+
+      // Home Pending List
+      document.getElementById("homePendingCount").textContent = String(pendingItems.length);
+      const pList = document.getElementById("homePendingList");
+      if (!pendingItems.length) {
+        pList.innerHTML = `<div class="p-4 rounded-2xl bg-slate-50 text-center text-xs text-slate-500">பாக்கி யாரும் இல்லை 🎉 புதிய சீட்டு அல்லது கடன் சேர்த்துத் தொடங்குங்கள்!</div>`;
+      } else {
+        pList.innerHTML = pendingItems.slice(0, 8).map(item => {
+          const msg = item.type === "chit"
+            ? `வணக்கம் ${item.name}, ${item.chitTitle} (${item.freq} ${item.month}) தவணை தொகை ${formatINR(item.amount)} நிலுவையில் உள்ளது. விரைவில் செலுத்தவும். நன்றி - ${state.user.name}`
+            : `வணக்கம் ${item.name}, உங்கள் ${item.cycle} கணக்கில் மீதி பாக்கி ${formatINR(item.amount)} உள்ளது. விரைவில் செலுத்தவும். நன்றி - ${state.user.name}`;
+          const waUrl = `https://wa.me/91${item.phone}?text=${encodeURIComponent(msg)}`;
+          return `
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-slate-900 truncate">${esc(item.name)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${item.type === "chit" ? esc(item.chitTitle) + " • " + esc(item.freq) + " " + item.month : "கடன் பாக்கி (" + esc(item.cycle) + ")"}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-extrabold text-rose-600">${formatINR(item.amount)}</span>
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                  <i data-lucide="send" class="w-3 h-3"></i>
+                  <span>WhatsApp</span>
+                </a>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      renderChitsView();
+      renderKadanView();
+      renderSettingsView();
+      refreshIcons();
+    }
+
+    // ==================== RENDER CHITS VIEW ====================
+    function renderChitsView() {
+      const tabsRow = document.getElementById("chitTabsRow");
+      const box = document.getElementById("activeChitBox");
+
+      if (!state.chits.length) {
+        tabsRow.innerHTML = "";
+        box.innerHTML = `
+          <div class="card-soft rounded-3xl p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-extrabold text-slate-900">இன்னும் சீட்டு குரூப் இல்லை</p>
+            <p class="text-xs text-slate-500 mt-1">மேலே உள்ள "புதிய சீட்டு" பட்டனை தட்டி முதல் சீட்டு குரூப்பை உருவாக்குங்கள்.</p>
+          </div>`;
+        return;
+      }
+
+      if (!state.chits.find(c => c.id === state.selectedChitId)) {
+        state.selectedChitId = state.chits[0].id;
+        state.selectedMonth = state.chits[0].currentMonth || 1;
+      }
+
+      tabsRow.innerHTML = state.chits.map(c => {
+        const active = c.id === state.selectedChitId;
+        return `<button type="button" data-select-chit="${esc(c.id)}" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition ${active ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-700 border border-slate-200"}">${esc(c.title)}</button>`;
+      }).join("");
+
+      const chit = state.chits.find(c => c.id === state.selectedChitId);
+      const mKey = String(state.selectedMonth);
+      const mPay = (chit.payments && chit.payments[mKey]) || {};
+      const paidCount = chit.members.filter(m => mPay[m.id] && mPay[m.id].paid).length;
+      const monthCollected = paidCount * (Number(chit.installment) || 0);
+      const monthWinner = (chit.auctions || []).find(a => Number(a.month) === Number(state.selectedMonth));
+
+      const monthOptions = Array.from({ length: chit.totalMonths }, (_, i) => i + 1)
+        .map(m => `<option value="${m}" ${m === state.selectedMonth ? "selected" : ""}>${esc(chit.freq || "மாதம்")} ${m}</option>`).join("");
+
+      box.innerHTML = `
+        <div class="card-soft rounded-3xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">${esc(chit.title)}</h3>
+              <p class="text-xs text-slate-500">மொத்தம்: <b>${formatINR(chit.totalAmount)}</b> • தவணை: <b>${formatINR(chit.installment)}</b></p>
+            </div>
+            <select id="chitMonthSelect" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold bg-slate-50">${monthOptions}</select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <span class="text-[10px] text-emerald-700 font-bold block">வசூல் (${paidCount}/${chit.members.length})</span>
+              <b class="text-sm text-emerald-950">${formatINR(monthCollected)}</b>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+              <span class="text-[10px] text-amber-800 font-bold block">சீட்டு எடுத்தவர்</span>
+              <b class="text-xs text-amber-950 truncate block">${monthWinner ? esc(monthWinner.winnerName) + " (" + formatINR(monthWinner.payout) + ")" : "பதிவு இல்லை"}</b>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" id="openAddMemberBtn" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ மெம்பர் சேர்</button>
+            <button type="button" id="openAuctionBtn" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">🏆 சீட்டு எடுத்தவர்</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          ${!chit.members.length
+            ? `<div class="card-soft rounded-2xl p-5 text-center text-xs text-slate-500">மெம்பர்கள் யாரும் இல்லை. "+ மெம்பர் சேர்" தட்டி சேர்க்கவும்.</div>`
+            : chit.members.map(mem => {
+                const isPaid = !!(mPay[mem.id] && mPay[mem.id].paid);
+                const msg = isPaid
+                  ? `ரசீது ✅ வணக்கம் ${mem.name}, ${chit.title} (${chit.freq || "மாதம்"} ${state.selectedMonth}) தவணை ${formatINR(chit.installment)} பெறப்பட்டது. நன்றி - ${state.user.name}`
+                  : `நினைவூட்டல் 🔔 வணக்கம் ${mem.name}, ${chit.title} (${chit.freq || "மாதம்"} ${state.selectedMonth}) தவணை ${formatINR(chit.installment)} செலுத்தவும். நன்றி - ${state.user.name}`;
+                const waUrl = `https://wa.me/91${mem.phone}?text=${encodeURIComponent(msg)}`;
+                return `
+                  <div class="card-soft rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-900 truncate">${esc(mem.name)}</p>
+                      <p class="text-[11px] text-slate-500">${esc(mem.phone)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-toggle-pay="${esc(mem.id)}" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${isPaid ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-rose-50 text-rose-700 border border-rose-200"}">
+                        ${isPaid ? "கட்டியாச்சு ✓" : "பாக்கி • டிக்"}
+                      </button>
+                      <a href="${waUrl}" target="_blank" rel="noopener noreferrer" title="WhatsApp" class="p-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                      </a>
+                    </div>
+                  </div>`;
+              }).join("")
+          }
+        </div>`;
+    }
+
+    // ==================== RENDER KADAN VIEW ====================
+    function renderKadanView() {
+      const q = (document.getElementById("kadanSearchInput").value || "").trim().toLowerCase();
+      const filter = document.getElementById("kadanFilterSelect").value;
+      const listEl = document.getElementById("kadanList");
+
+      const filtered = state.kadans.filter(k => {
+        const paid = (k.txns || []).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const bal = Math.max(0, (Number(k.total) || 0) - paid);
+        if (filter === "pending" && bal <= 0) return false;
+        if (filter === "closed" && bal > 0) return false;
+        if (q && !(k.name.toLowerCase().includes(q) || k.phone.includes(q))) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="card-soft rounded-3xl p-7 text-center text-xs text-slate-500">கடன் கணக்குகள் எதுவும் இல்லை. "புதிய கடன்" தட்டி சேர்க்கவும்.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(k => {
+        const total = Number(k.total) || 0;
+        const paid = (k.txns || []).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const bal = Math.max(0, total - paid);
+        const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+        const msg = bal > 0
+          ? `வணக்கம் ${k.name}, உங்கள் ${k.cycle} கணக்கில் மொத்தம் ${formatINR(total)}, கட்டியது ${formatINR(paid)}, மீதி பாக்கி ${formatINR(bal)}. நன்றி - ${state.user.name}`
+          : `வணக்கம் ${k.name}, உங்கள் ${formatINR(total)} கணக்கு முழுமையாக முடிந்தது ✅. நன்றி - ${state.user.name}`;
+        const waUrl = `https://wa.me/91${k.phone}?text=${encodeURIComponent(msg)}`;
+        return `
+          <div class="card-soft rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h4 class="text-sm font-extrabold text-slate-900 truncate">${esc(k.name)}</h4>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">${esc(k.cycle)}</span>
+                </div>
+                <p class="text-[11px] text-slate-500">${esc(k.phone)}${k.note ? " • " + esc(k.note) : ""}</p>
+              </div>
+              <span class="text-sm font-extrabold ${bal > 0 ? "text-rose-600" : "text-emerald-600"}">${bal > 0 ? formatINR(bal) : "முடிந்தது ✓"}</span>
+            </div>
+
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-600">
+              <span>மொத்தம்: <b>${formatINR(total)}</b></span>
+              <span>வசூல்: <b class="text-emerald-700">${formatINR(paid)} (${pct}%)</b></span>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              ${bal > 0 ? `<button type="button" data-collect-kadan="${esc(k.id)}" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ வசூல் பதிவு</button>` : ""}
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // ==================== RENDER SETTINGS VIEW ====================
+    function renderSettingsView() {
+      if (!state.user) return;
+      document.getElementById("setUserName").textContent = state.user.name;
+      document.getElementById("setUserPhone").textContent = state.user.phone;
+      document.getElementById("setDeviceId").textContent = DEVICE_ID;
+      const badge = document.getElementById("setPlanBadge");
+      if (state.user.isPro && state.user.expiresAt) {
+        badge.textContent = "PRO ACTIVE ★";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800";
+        document.getElementById("setExpiryTxt").textContent = "Valid till " + new Date(state.user.expiresAt).toLocaleDateString("en-IN");
+      } else {
+        badge.textContent = "FREE";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700";
+        document.getElementById("setExpiryTxt").textContent = "Free Plan";
+      }
+    }
+
+    // ==================== CHIT & KADAN CRUD HANDLERS ====================
+    function openNewChitModal() {
+      if (!state.user.isPro && state.chits.length >= FREE_MAX_CHITS) {
+        showToast("Free-ல 1 சீட்டு குரூப் மட்டுமே. Unlimited-க்கு Pro (" + formatINR(state.config.price) + ") அன்லாக் செய்யுங்கள்!");
+        openModal("upgradeModal");
+        return;
+      }
+      openModal("chitModal");
+    }
+
+    function openNewKadanModal() {
+      if (!state.user.isPro && state.kadans.length >= FREE_MAX_KADANS) {
+        showToast("Free-ல 5 கடன் கணக்கு மட்டுமே. Unlimited-க்கு Pro அன்லாக் செய்யுங்கள்!");
+        openModal("upgradeModal");
+        return;
+      }
+      openModal("kadanModal");
+    }
+
+    document.getElementById("chitForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const chit = {
+        id: "C" + Date.now(),
+        title: document.getElementById("cTitle").value.trim(),
+        totalAmount: Number(document.getElementById("cAmount").value) || 0,
+        installment: Number(document.getElementById("cInstallment").value) || 0,
+        totalMonths: Number(document.getElementById("cMonths").value) || 20,
+        freq: document.getElementById("cFreq").value,
+        currentMonth: 1,
+        members: [],
+        payments: {},
+        auctions: [],
+        createdAt: Date.now()
+      };
+      state.chits.unshift(chit);
+      state.selectedChitId = chit.id;
+      state.selectedMonth = 1;
+      await saveLedgerData();
+      e.target.reset();
+      closeModal("chitModal");
+      switchView("chits");
+      showToast("புதிய சீட்டு குரூப் உருவாக்கப்பட்டது ✅");
+    });
+
+    document.getElementById("memberForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const chit = state.chits.find(c => c.id === state.selectedChitId);
+      if (!chit) return;
+      if (!state.user.isPro && chit.members.length >= FREE_MAX_MEMBERS) {
+        closeModal("memberModal");
+        showToast("Free-ல 10 மெம்பர்கள் மட்டுமே. Unlimited-க்கு Pro அன்லாக் செய்யுங்கள்!");
+        openModal("upgradeModal");
+        return;
+      }
+      const phone = document.getElementById("mPhone").value.replace(/\D/g, "").slice(-10);
+      if (phone.length !== 10) {
+        showToast("சரியான 10 இலக்க WhatsApp நம்பர் உள்ளிடவும்.");
+        return;
+      }
+      chit.members.push({
+        id: "M" + Date.now(),
+        name: document.getElementById("mName").value.trim(),
+        phone
+      });
+      await saveLedgerData();
+      e.target.reset();
+      closeModal("memberModal");
+      renderAll();
+      showToast("மெம்பர் சேர்க்கப்பட்டார் ✅");
+    });
+
+    document.getElementById("auctionForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const chit = state.chits.find(c => c.id === state.selectedChitId);
+      if (!chit) return;
+      const winnerName = document.getElementById("aWinner").value;
+      const payout = Number(document.getElementById("aPayout").value) || 0;
+      chit.auctions = (chit.auctions || []).filter(a => Number(a.month) !== Number(state.selectedMonth));
+      chit.auctions.push({ month: state.selectedMonth, winnerName, payout, date: Date.now() });
+      await saveLedgerData();
+      e.target.reset();
+      closeModal("auctionModal");
+      renderAll();
+      showToast("சீட்டு எடுத்தவர் பதிவு செய்யப்பட்டது 🏆");
+    });
+
+    document.getElementById("kadanForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const phone = document.getElementById("kPhone").value.replace(/\D/g, "").slice(-10);
+      if (phone.length !== 10) {
+        showToast("சரியான 10 இலக்க நம்பர் உள்ளிடவும்.");
+        return;
+      }
+      state.kadans.unshift({
+        id: "K" + Date.now(),
+        name: document.getElementById("kName").value.trim(),
+        phone,
+        total: Number(document.getElementById("kTotal").value) || 0,
+        cycle: document.getElementById("kCycle").value,
+        note: document.getElementById("kNote").value.trim(),
+        txns: [],
+        createdAt: Date.now()
+      });
+      await saveLedgerData();
+      e.target.reset();
+      closeModal("kadanModal");
+      switchView("kadan");
+      showToast("புதிய கடன் கணக்கு சேமிக்கப்பட்டது ✅");
+    });
+
+    document.getElementById("collectForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const id = document.getElementById("collectKadanId").value;
+      const amt = Number(document.getElementById("collectAmt").value) || 0;
+      const note = document.getElementById("collectNote").value.trim();
+      const k = state.kadans.find(x => x.id === id);
+      if (!k || amt <= 0) return;
+      k.txns = k.txns || [];
+      k.txns.push({ amount: amt, note, date: Date.now() });
+      await saveLedgerData();
+      e.target.reset();
+      closeModal("collectModal");
+      renderAll();
+      showToast(formatINR(amt) + " வசூல் பதிவு செய்யப்பட்டது ✅");
+    });
+
+    // ==================== DELEGATED CLICKS ====================
+    document.addEventListener("click", async function (e) {
+      const closeBtn = e.target.closest("[data-close]");
+      if (closeBtn) { closeModal(closeBtn.getAttribute("data-close")); return; }
+
+      const selChit = e.target.closest("[data-select-chit]");
+      if (selChit) {
+        state.selectedChitId = selChit.getAttribute("data-select-chit");
+        const c = state.chits.find(x => x.id === state.selectedChitId);
+        state.selectedMonth = c ? (c.currentMonth || 1) : 1;
+        renderAll();
+        return;
+      }
+
+      if (e.target.closest("#openAddMemberBtn")) { openModal("memberModal"); return; }
+
+      if (e.target.closest("#openAuctionBtn")) {
+        const chit = state.chits.find(c => c.id === state.selectedChitId);
+        if (!chit || !chit.members.length) {
+          showToast("முதலில் மெம்பர்களைச் சேர்க்கவும்.");
+          return;
+        }
+        document.getElementById("aWinner").innerHTML = chit.members.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join("");
+        openModal("auctionModal");
+        return;
+      }
+
+      const payToggle = e.target.closest("[data-toggle-pay]");
+      if (payToggle) {
+        const memId = payToggle.getAttribute("data-toggle-pay");
+        const chit = state.chits.find(c => c.id === state.selectedChitId);
+        if (!chit) return;
+        const mKey = String(state.selectedMonth);
+        chit.payments = chit.payments || {};
+        chit.payments[mKey] = chit.payments[mKey] || {};
+        const cur = !!(chit.payments[mKey][memId] && chit.payments[mKey][memId].paid);
+        chit.payments[mKey][memId] = { paid: !cur, date: Date.now() };
+        await saveLedgerData();
+        renderAll();
+        showToast(!cur ? "கட்டியாச்சு எனப் பதிவு ✓" : "பாக்கி என மாற்றப்பட்டது");
+        return;
+      }
+
+      const colBtn = e.target.closest("[data-collect-kadan]");
+      if (colBtn) {
+        const kid = colBtn.getAttribute("data-collect-kadan");
+        const k = state.kadans.find(x => x.id === kid);
+        if (!k) return;
+        document.getElementById("collectKadanId").value = kid;
+        document.getElementById("collectModalTitle").textContent = k.name + " — வசூல்";
+        openModal("collectModal");
+        return;
+      }
+
+      const admTab = e.target.closest(".adm-tab");
+      if (admTab) {
+        const t = admTab.getAttribute("data-admtab");
+        document.querySelectorAll(".adm-tab").forEach(b => {
+          const on = b.getAttribute("data-admtab") === t;
+          b.classList.toggle("bg-white", on);
+          b.classList.toggle("text-slate-900", on);
+          b.classList.toggle("shadow-sm", on);
+          b.classList.toggle("text-slate-600", !on);
+        });
+        document.getElementById("admTabReqs").classList.toggle("hidden", t !== "reqs");
+        document.getElementById("admTabUsers").classList.toggle("hidden", t !== "users");
+        document.getElementById("admTabPrice").classList.toggle("hidden", t !== "price");
+        return;
+      }
+
+      const approveReq = e.target.closest("[data-approve-req]");
+      if (approveReq && db) {
+        const reqId = approveReq.getAttribute("data-approve-req");
+        const phone = approveReq.getAttribute("data-req-phone");
+        const exp = Date.now() + 365 * 86400000;
+        try {
+          await db.collection("seetubook_licenses").doc(phone).set({
+            phone, status: "active", expiresAt: exp, approvedAt: Date.now()
+          }, { merge: true });
+          await db.collection("seetubook_requests").doc(reqId).update({ status: "Approved" });
+          showToast(phone + " Pro (1 Year) Activated ✅");
+          loadAdminData();
+        } catch (err) {
+          showToast("Approval error.");
+        }
+      }
+    });
+
+    document.addEventListener("change", async function (e) {
+      if (e.target && e.target.id === "chitMonthSelect") {
+        state.selectedMonth = Number(e.target.value) || 1;
+        const chit = state.chits.find(c => c.id === state.selectedChitId);
+        if (chit) { chit.currentMonth = state.selectedMonth; await saveLedgerData(); }
+        renderAll();
+      }
+    });
+
+    // ==================== UPGRADE REQUEST SUBMIT ====================
+    document.getElementById("upgradeReqForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!state.user) return;
+      const utr = document.getElementById("upUtr").value.trim();
+      const btn = document.getElementById("upSubmitBtn");
+      btn.disabled = true;
+      try {
+        if (db) {
+          await db.collection("seetubook_requests").add({
+            phone: state.user.phone,
+            name: state.user.name,
+            deviceId: DEVICE_ID,
+            amount: state.config.price,
+            utr,
+            status: "Pending",
+            createdAt: Date.now()
+          });
+        }
+      } catch (err) {}
+      btn.disabled = false;
+      e.target.reset();
+      closeModal("upgradeModal");
+      showToast("Pro கோரிக்கை அனுப்பப்பட்டது! Admin ஒப்புதலுக்குப் பிறகு அன்லாக் ஆகும் ✅");
+      const waMsg = `SeetuBook Pro Activation Request\nName: ${state.user.name}\nPhone: ${state.user.phone}\nAmount: ₹${state.config.price}\nUTR/Ref: ${utr}\nDevice: ${DEVICE_ID}`;
+      window.open(`https://wa.me/91${ADMIN_PHONE}?text=${encodeURIComponent(waMsg)}`, "_blank", "noopener");
+    });
+
+    // ==================== BACKUP, RESTORE & PRINT ====================
+    function doExportBackup() {
+      if (!state.user) return;
+      const payload = {
+        app: "SeetuBook",
+        version: 1,
+        phone: state.user.phone,
+        exportedAt: new Date().toISOString(),
+        chits: state.chits,
+        kadans: state.kadans
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `SeetuBook_Backup_${state.user.phone}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Backup ஃபைல் டவுன்லோட் ஆனது ✅");
+    }
+
+    document.getElementById("importBackupFile").addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function () {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data.app === "SeetuBook" && Array.isArray(data.chits)) {
+            state.chits = data.chits;
+            state.kadans = Array.isArray(data.kadans) ? data.kadans : [];
+            await saveLedgerData();
+            renderAll();
+            showToast("Backup வெற்றிகரமாக Restore செய்யப்பட்டது ✅");
+          } else {
+            showToast("தவறான Backup ஃபைல்.");
+          }
+        } catch (err) {
+          showToast("ஃபைலைப் படிக்க முடியவில்லை.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // ==================== OWNER ADMIN PANEL LOGIC ====================
+    async function loadAdminData() {
+      if (!db) {
+        document.getElementById("admReqList").innerHTML = `<p class="text-slate-500">Offline mode — Firestore unavailable.</p>`;
+        return;
+      }
+      try {
+        const reqSnap = await db.collection("seetubook_requests").orderBy("createdAt", "desc").limit(20).get();
+        const rEl = document.getElementById("admReqList");
+        if (reqSnap.empty) {
+          rEl.innerHTML = `<p class="p-3 rounded-xl bg-slate-50 text-slate-500 text-center">No upgrade requests yet.</p>`;
+        } else {
+          rEl.innerHTML = reqSnap.docs.map(doc => {
+            const d = doc.data();
+            const isPend = d.status !== "Approved";
+            return `
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-extrabold text-slate-900">${esc(d.name)} (${esc(d.phone)})</p>
+                  <p class="text-[11px] text-slate-600">₹${esc(d.amount)} • UTR: <b>${esc(d.utr)}</b></p>
+                </div>
+                ${isPend
+                  ? `<button type="button" data-approve-req="${esc(doc.id)}" data-req-phone="${esc(d.phone)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold shrink-0">Approve</button>`
+                  : `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold shrink-0">Approved</span>`}
+              </div>`;
+          }).join("");
+        }
+
+        const licSnap = await db.collection("seetubook_licenses").limit(25).get();
+        const lEl = document.getElementById("admLicenseList");
+        lEl.innerHTML = licSnap.empty
+          ? `<p class="p-3 rounded-xl bg-slate-50 text-slate-500 text-center">No registered users yet.</p>`
+          : licSnap.docs.map(doc => {
+              const d = doc.data();
+              const expTxt = d.expiresAt ? new Date(d.expiresAt).toLocaleDateString("en-IN") : "—";
+              return `
+                <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-bold text-slate-900">${esc(d.phone)} • ${esc(d.name || "")}</p>
+                    <p class="text-[10px] text-slate-500">Status: <b>${esc(d.status)}</b> • Exp: ${expTxt} • Dev: ${esc(d.deviceId || "Reset")}</p>
+                  </div>
+                </div>`;
+            }).join("");
+      } catch (e) {}
+    }
+
+    document.getElementById("adminUnlockBtn").addEventListener("click", async function () {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      const h = await sha256Hex(pin);
+      if (h === ADMIN_PIN_HASH) {
+        state.adminUnlocked = true;
+        document.getElementById("adminLoginBox").classList.add("hidden");
+        document.getElementById("adminDashBox").classList.remove("hidden");
+        loadAdminData();
+        showToast("Admin Unlocked ✅");
+      } else {
+        showToast("Wrong Admin PIN ❌");
+      }
+    });
+
+    document.getElementById("admLicenseForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!db) return;
+      const phone = document.getElementById("admPhone").value.replace(/\D/g, "").slice(-10);
+      const days = Number(document.getElementById("admDays").value) || 365;
+      if (phone.length !== 10) { showToast("Enter 10-digit phone."); return; }
+      await db.collection("seetubook_licenses").doc(phone).set({
+        phone, status: "active", expiresAt: Date.now() + days * 86400000, updatedAt: Date.now()
+      }, { merge: true });
+      showToast(phone + " Activated for " + days + " days ✅");
+      loadAdminData();
+    });
+
+    document.getElementById("admResetDevBtn").addEventListener("click", async function () {
+      if (!db) return;
+      const phone = document.getElementById("admPhone").value.replace(/\D/g, "").slice(-10);
+      if (phone.length !== 10) { showToast("Enter 10-digit phone."); return; }
+      await db.collection("seetubook_licenses").doc(phone).set({ deviceHash: "", deviceId: "" }, { merge: true });
+      showToast(phone + " Device Lock Reset ✅");
+      loadAdminData();
+    });
+
+    document.getElementById("admBlockBtn").addEventListener("click", async function () {
+      if (!db) return;
+      const phone = document.getElementById("admPhone").value.replace(/\D/g, "").slice(-10);
+      if (phone.length !== 10) { showToast("Enter 10-digit phone."); return; }
+      await db.collection("seetubook_licenses").doc(phone).set({ status: "blocked" }, { merge: true });
+      showToast(phone + " Blocked 🚫");
+      loadAdminData();
+    });
+
+    document.getElementById("admConfigForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const price = Number(document.getElementById("cfgPrice").value) || 299;
+      const offerText = document.getElementById("cfgOffer").value.trim();
+      const cashfreeUrl = document.getElementById("cfgCashfreeUrl").value.trim();
+      state.config = { price, offerText, cashfreeUrl };
+      if (db) {
+        await db.collection("seetubook_config").doc("settings").set({ price, offerText, cashfreeUrl, updatedAt: Date.now() }, { merge: true });
+      }
+      applyConfigUI();
+      showToast("Live Price & Cashfree Link Saved ✅");
+    });
+
+    // ==================== WIRE REMAINING BUTTONS ====================
+    document.getElementById("qaNewChitBtn").addEventListener("click", openNewChitModal);
+    document.getElementById("addChitBtn").addEventListener("click", openNewChitModal);
+    document.getElementById("qaNewKadanBtn").addEventListener("click", openNewKadanModal);
+    document.getElementById("addKadanBtn").addEventListener("click", openNewKadanModal);
+    document.getElementById("qaBackupBtn").addEventListener("click", doExportBackup);
+    document.getElementById("exportBackupBtn").addEventListener("click", doExportBackup);
+    document.getElementById("topUpgradeBtn").addEventListener("click", () => openModal("upgradeModal"));
+    document.getElementById("qaUpgradeBtn").addEventListener("click", () => openModal("upgradeModal"));
+    document.getElementById("freeBannerBtn").addEventListener("click", () => openModal("upgradeModal"));
+    document.getElementById("openAdminBtn").addEventListener("click", () => openModal("adminModal"));
+    document.getElementById("openAdminFromAuthBtn").addEventListener("click", () => openModal("adminModal"));
+    document.getElementById("printReportBtn").addEventListener("click", () => window.print());
+    document.getElementById("kadanSearchInput").addEventListener("input", renderKadanView);
+    document.getElementById("kadanFilterSelect").addEventListener("change", renderKadanView);
+
+    document.getElementById("lockAppBtn").addEventListener("click", function () {
+      document.getElementById("authPin").value = "";
+      document.getElementById("authGate").classList.remove("hidden");
+      showToast("ஆப் லாக் செய்யப்பட்டது 🔒");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async function () {
+      await idbSet("last_active_phone", "");
+      state.user = null;
+      document.getElementById("authPin").value = "";
+      document.getElementById("authGate").classList.remove("hidden");
+      showToast("Logout செய்யப்பட்டது.");
+    });
+
+    document.getElementById("syncLicenseBtn").addEventListener("click", async function () {
+      if (!state.user) return;
+      showToast("Pro Status சரிபார்க்கிறது...");
+      const check = await verifyLicenseAndDevice(state.user.phone, state.user.name, false);
+      if (check.blocked || check.deviceConflict) {
+        document.getElementById("authGate").classList.remove("hidden");
+        showToast("கணக்கு லாக் செய்யப்பட்டுள்ளது.");
+        return;
+      }
+      state.user.isPro = check.isPro;
+      state.user.expiresAt = check.expiresAt;
+      await idbSet("profile_" + state.user.phone, state.user);
+      renderAll();
+      showToast(check.isPro ? "SeetuBook Pro Active ✅" : "தற்போது Free Plan-ல் உள்ளது.");
+    });
+
+    function toggleLang() {
+      state.lang = state.lang === "ta" ? "en" : "ta";
+      const en = state.lang === "en";
+      document.getElementById("langToggleBtn").textContent = en ? "தமிழ்" : "EN";
+      document.getElementById("heroLabel").textContent = en ? "This Month Total Chit Collection" : "இந்த மாத மொத்த சீட்டு வசூல்";
+      document.getElementById("lblKpiChits").textContent = en ? "Chit Groups" : "சீட்டு குரூப்";
+      document.getElementById("lblKpiMembers").textContent = en ? "Members" : "மெம்பர்கள்";
+      document.getElementById("lblKpiKadan").textContent = en ? "Kadan Due" : "கடன் பாக்கி";
+      document.getElementById("qaNewChitTxt").textContent = en ? "New Chit" : "புதிய சீட்டு";
+      document.getElementById("qaNewKadanTxt").textContent = en ? "New Kadan" : "புதிய கடன்";
+      document.getElementById("qaBackupTxt").textContent = en ? "Backup Data" : "பேக்கப் (Backup)";
+      document.getElementById("qaUpgradeTxt").textContent = en ? "Unlock Pro" : "Pro அன்லாக்";
+      document.getElementById("chitsHeading").textContent = en ? "Chit Groups" : "சீட்டு குரூப்கள்";
+      document.getElementById("kadanHeading").textContent = en ? "Kadan & Daily Collection" : "கடன் & டெய்லி கலெக்‌ஷன்";
+      document.getElementById("authSubmitTxt").textContent = en ? "Unlock Securely" : "பாதுகாப்பாக உள்நுழை";
+      document.querySelector('[data-i18n="navHome"]').textContent = en ? "Home" : "முகப்பு";
+      document.querySelector('[data-i18n="navChits"]').textContent = en ? "Chits" : "சீட்டு";
+      document.querySelector('[data-i18n="navKadan"]').textContent = en ? "Kadan" : "கடன்";
+      document.querySelector('[data-i18n="navSettings"]').textContent = en ? "Settings" : "அமைப்பு";
+    }
+    document.getElementById("langToggleBtn").addEventListener("click", toggleLang);
+    document.getElementById("authLangBtn").addEventListener("click", toggleLang);
+
+    // ==================== BOOTSTRAP ====================
+    (async function init() {
+      document.getElementById("deviceBadgeTxt").textContent = "Device: " + DEVICE_ID;
+      await openLocalDB();
+      await loadRemoteConfig();
+      const lastPhone = await idbGet("last_active_phone");
+      if (lastPhone) {
+        const prof = await idbGet("profile_" + lastPhone);
+        if (prof) {
+          document.getElementById("authName").value = prof.name || "";
+          document.getElementById("authPhone").value = prof.phone || "";
+        }
+      }
+      refreshIcons();
+    })();
+  </script>
+</body>
+</html>

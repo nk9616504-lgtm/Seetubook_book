@@ -13,6 +13,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
   <style>
     :root {
       --bg: #F8FAFC;
@@ -82,10 +83,29 @@
         </p>
       </div>
 
-      <form id="authForm" class="space-y-3.5">
-        <div>
+      <!-- Google Sign-In (1-Tap, No Password Needed) -->
+      <button type="button" id="googleLoginBtn" class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition mb-3">
+        <span class="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">G</span>
+        <span id="googleLoginTxt">Sign in with Google (பாஸ்வேர்டு தேவையில்லை)</span>
+      </button>
+
+      <div class="flex items-center gap-2 mb-3">
+        <div class="flex-1 h-px bg-slate-200"></div>
+        <span class="text-[10px] font-bold text-slate-400">OR PIN LOGIN</span>
+        <div class="flex-1 h-px bg-slate-200"></div>
+      </div>
+
+      <!-- Clear Login / New User Sign Up Switch -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-3">
+        <button type="button" data-auth-tab="signup" class="auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-extrabold">புதிய கணக்கு (Sign Up)</button>
+        <button type="button" data-auth-tab="login" class="auth-tab-btn py-1.5 rounded-lg text-slate-600 text-xs font-bold">பழைய கணக்கு (Login)</button>
+      </div>
+      <input id="authTabMode" type="hidden" value="signup" />
+
+      <form id="authForm" class="space-y-3">
+        <div id="authNameWrap">
           <label for="authName" id="lblAuthName" class="block text-xs font-bold text-slate-700 mb-1">உங்கள் பெயர் / கடை பெயர்</label>
-          <input id="authName" type="text" required placeholder="உதா: முருகன் சீட்டு / ஸ்ரீ பாலாஜி" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="authName" type="text" placeholder="உதா: முருகன் சீட்டு / ஸ்ரீ பாலாஜி" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label for="authPhone" id="lblAuthPhone" class="block text-xs font-bold text-slate-700 mb-1">10 இலக்க மொபைல் நம்பர்</label>
@@ -575,7 +595,7 @@
         </ul>
       </div>
 
-      <a id="cashfreePayLink" href="https://payments.cashfree.com/forms?code=fixr-partner" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 mb-4">
+      <a id="cashfreePayLink" href="https://payments.cashfree.com/forms?code=seetubook-pro" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 mb-4">
         <i data-lucide="shield-check" class="w-4 h-4"></i>
         <span id="upPayBtnTxt">Pay ₹299 Securely (Cashfree)</span>
       </a>
@@ -587,6 +607,57 @@
           Pro Activation கோரிக்கை அனுப்பு 🚀
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: POST-LOGIN PLAN PICKER (BASIC VS PRO) ==================== -->
+  <div id="planModal" class="fixed inset-0 z-[85] hidden modal-backdrop flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl animate-in max-h-[92vh] overflow-y-auto">
+      <div class="text-center mb-4">
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">WELCOME TO SEETUBOOK</span>
+        <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">உங்கள் பிளானைத் தேர்ந்தெடுக்கவும்</h3>
+        <p class="text-xs text-slate-500">Basic (Free) அல்லது Pro (₹299 / 1 Year)</p>
+      </div>
+
+      <div class="space-y-3">
+        <!-- Basic Free Plan Card -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-extrabold text-slate-900">Basic Plan</h4>
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 text-xs font-extrabold">FREE (₹0)</span>
+          </div>
+          <ul class="space-y-1 text-xs text-slate-600">
+            <li>• <b>1 சீட்டு குரூப்</b> (10 மெம்பர்கள் வரை)</li>
+            <li>• <b>5 டெய்லி வசூல்</b> கஸ்டமர்கள்</li>
+            <li>• 1-Tap தமிழ் WhatsApp ரசீது & நினைவூட்டல்</li>
+            <li>• Offline IndexedDB சேவிங் + 1-Device Lock</li>
+          </ul>
+          <button type="button" id="chooseBasicPlanBtn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
+            Free-ஆ தொடங்கு (Basic) →
+          </button>
+        </div>
+
+        <!-- Pro ₹299 Plan Card -->
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 text-white border border-emerald-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-extrabold flex items-center gap-1.5">
+              <span>SeetuBook Pro</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black">BEST</span>
+            </h4>
+            <span id="planModalPrice" class="text-base font-extrabold text-amber-300">₹299 / 1 Yr</span>
+          </div>
+          <ul class="space-y-1 text-xs text-emerald-100">
+            <li>✓ <b>Unlimited</b> சீட்டு குரூப்கள் & மெம்பர்கள்</li>
+            <li>✓ <b>Unlimited</b> டெய்லி வசூல் / கடன் கஸ்டமர்கள்</li>
+            <li>✓ <b>1-Tap JSON Backup & Restore</b></li>
+            <li>✓ <b>Print / Save PDF Statement</b></li>
+            <li>✓ Secure Cashfree Payment + 1-Device Lock</li>
+          </ul>
+          <button type="button" id="chooseProPlanBtn" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold">
+            Pro Features அன்லாக் (₹299 Cashfree) →
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -651,7 +722,7 @@
             </div>
             <div>
               <label for="cfgCashfreeUrl" class="block text-xs font-bold text-slate-700 mb-1">Cashfree Payment Form URL</label>
-              <input id="cfgCashfreeUrl" type="url" value="https://payments.cashfree.com/forms?code=fixr-partner" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <input id="cfgCashfreeUrl" type="url" value="https://payments.cashfree.com/forms?code=seetubook-pro" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Save Live Settings ✅</button>
           </form>
@@ -684,6 +755,7 @@
       }
       if (window.firebase) {
         db = firebase.firestore();
+        if (firebase.auth) window.fbAuth = firebase.auth();
       }
     } catch (e) {
       db = null;
@@ -697,7 +769,7 @@
       config: {
         price: 299,
         offerText: "முதல் 100 பேருக்கு Launch Offer",
-        cashfreeUrl: "https://payments.cashfree.com/forms?code=fixr-partner"
+        cashfreeUrl: "https://payments.cashfree.com/forms?code=seetubook-pro"
       },
       chits: [],
       kadans: [],
@@ -849,16 +921,28 @@
 
     // ==================== LIVE CONFIG & 1-DEVICE LICENSE VERIFICATION ====================
     async function loadRemoteConfig() {
-      if (!db) return;
       try {
-        const snap = await db.collection("seetubook_config").doc("settings").get();
-        if (snap.exists) {
-          const d = snap.data();
-          if (d.price) state.config.price = Number(d.price);
-          if (d.offerText) state.config.offerText = String(d.offerText);
-          if (d.cashfreeUrl) state.config.cashfreeUrl = String(d.cashfreeUrl);
+        const localCfg = localStorage.getItem("seetubook_local_cfg");
+        if (localCfg) {
+          const lc = JSON.parse(localCfg);
+          if (lc.price) state.config.price = Number(lc.price);
+          if (lc.offerText) state.config.offerText = String(lc.offerText);
+          if (lc.cashfreeUrl && !lc.cashfreeUrl.includes("fixr-partner")) state.config.cashfreeUrl = String(lc.cashfreeUrl);
         }
       } catch (e) {}
+      if (db) {
+        try {
+          const snap = await db.collection("seetubook_config").doc("settings").get();
+          if (snap.exists) {
+            const d = snap.data();
+            if (d.price) state.config.price = Number(d.price);
+            if (d.offerText) state.config.offerText = String(d.offerText);
+            if (d.cashfreeUrl && !String(d.cashfreeUrl).includes("fixr-partner")) {
+              state.config.cashfreeUrl = String(d.cashfreeUrl);
+            }
+          }
+        } catch (e) {}
+      }
       applyConfigUI();
     }
 
@@ -867,6 +951,8 @@
       document.getElementById("topUpgradeTxt").textContent = "PRO " + p;
       document.getElementById("qaUpgradeSub").textContent = p + " / 1 Year";
       document.getElementById("upPriceDisplay").textContent = p;
+      const pmp = document.getElementById("planModalPrice");
+      if (pmp) pmp.textContent = p + " / 1 Yr";
       document.getElementById("upOfferBadge").textContent = state.config.offerText;
       document.getElementById("upPayBtnTxt").textContent = "Pay " + p + " Securely (Cashfree)";
       document.getElementById("cashfreePayLink").href = state.config.cashfreeUrl;
@@ -998,6 +1084,9 @@
       await loadLedgerData(phone);
       document.getElementById("authGate").classList.add("hidden");
       renderAll();
+      if (!check.isPro) {
+        openModal("planModal");
+      }
       showToast(check.isPro ? "SeetuBook Pro அன்லாக் ஆனது ✅" : "பாதுகாப்பாக உள்நுழைந்தீர்கள் ✅");
     });
 
@@ -1495,6 +1584,26 @@
       const closeBtn = e.target.closest("[data-close]");
       if (closeBtn) { closeModal(closeBtn.getAttribute("data-close")); return; }
 
+      const authTab = e.target.closest("[data-auth-tab]");
+      if (authTab) {
+        const t = authTab.getAttribute("data-auth-tab");
+        document.getElementById("authTabMode").value = t;
+        document.querySelectorAll(".auth-tab-btn").forEach(b => {
+          const on = b.getAttribute("data-auth-tab") === t;
+          b.className = on
+            ? "auth-tab-btn py-1.5 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-extrabold"
+            : "auth-tab-btn py-1.5 rounded-lg text-slate-600 text-xs font-bold";
+        });
+        document.getElementById("authNameWrap").classList.toggle("hidden", t === "login");
+        document.getElementById("lblAuthPin").textContent = t === "signup"
+          ? "புதிய 4 இலக்க PIN உருவாக்கு (உதா: 1234)"
+          : "உங்கள் 4 இலக்க PIN உள்ளிடவும்";
+        document.getElementById("authSubmitTxt").textContent = t === "signup"
+          ? "புதிய கணக்கு தொடங்கு (Sign Up)"
+          : "பாதுகாப்பாக உள்நுழை (Login)";
+        return;
+      }
+
       const modePick = e.target.closest("[data-mode-pick]");
       if (modePick) {
         const m = modePick.getAttribute("data-mode-pick");
@@ -1793,11 +1902,18 @@
       const offerText = document.getElementById("cfgOffer").value.trim();
       const cashfreeUrl = document.getElementById("cfgCashfreeUrl").value.trim();
       state.config = { price, offerText, cashfreeUrl };
-      if (db) {
-        await db.collection("seetubook_config").doc("settings").set({ price, offerText, cashfreeUrl, updatedAt: Date.now() }, { merge: true });
-      }
+      try { localStorage.setItem("seetubook_local_cfg", JSON.stringify(state.config)); } catch (err) {}
       applyConfigUI();
-      showToast("Live Price & Cashfree Link Saved ✅");
+      if (db) {
+        try {
+          await db.collection("seetubook_config").doc("settings").set({ price, offerText, cashfreeUrl, updatedAt: Date.now() }, { merge: true });
+          showToast("Live Price & Cashfree Link Saved (Cloud + Local) ✅");
+        } catch (err) {
+          showToast("Local-ல Save ஆச்சு! Cloud save ஆக Firestore Rules செக் பண்ணுங்க.");
+        }
+      } else {
+        showToast("Live Price & Cashfree Link Saved ✅");
+      }
     });
 
     // ==================== WIRE REMAINING BUTTONS ====================
@@ -1851,6 +1967,67 @@
       await idbSet("profile_" + state.user.phone, state.user);
       renderAll();
       showToast(check.isPro ? "SeetuBook Pro Active ✅" : "தற்போது Free Plan-ல் உள்ளது.");
+    });
+
+    // ==================== GOOGLE SIGN-IN & PLAN PICKER ====================
+    document.getElementById("googleLoginBtn").addEventListener("click", async function () {
+      const errBox = document.getElementById("authErrorBox");
+      errBox.classList.add("hidden");
+      if (!window.fbAuth || !firebase.auth.GoogleAuthProvider) {
+        errBox.textContent = "Google Login இப்போது கிடைக்கவில்லை — PIN Sign Up / Login பயன்படுத்தவும்.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        const res = await window.fbAuth.signInWithPopup(provider);
+        const u = res.user;
+        const phoneKey = (u.phoneNumber ? u.phoneNumber.replace(/\D/g, "").slice(-10) : "") || ("G" + u.uid.slice(0, 10));
+        const name = u.displayName || (u.email ? u.email.split("@")[0] : "User");
+        const check = await verifyLicenseAndDevice(phoneKey, name, true);
+        if (check.blocked) {
+          errBox.textContent = "இந்த கணக்கு Admin-ஆல் லாக் செய்யப்பட்டுள்ளது. தொடர்பு: " + ADMIN_PHONE;
+          errBox.classList.remove("hidden");
+          return;
+        }
+        if (check.deviceConflict) {
+          errBox.textContent = "1-Device Lock: இந்த Google கணக்கு வேறொரு போனில் லாகின் ஆகியுள்ளது. போன் மாற்ற Admin (" + ADMIN_PHONE + ") தொடர்பு கொள்ளவும்.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        const selectedMode = document.getElementById("authMode").value || "chit";
+        const prof = {
+          name,
+          phone: phoneKey,
+          email: u.email || "",
+          pinHash: "",
+          appMode: selectedMode,
+          deviceId: DEVICE_ID,
+          isPro: check.isPro,
+          expiresAt: check.expiresAt
+        };
+        await idbSet("profile_" + phoneKey, prof);
+        await idbSet("last_active_phone", phoneKey);
+        state.user = prof;
+        await loadLedgerData(phoneKey);
+        document.getElementById("authGate").classList.add("hidden");
+        renderAll();
+        if (!check.isPro) openModal("planModal");
+        showToast("Google Login வெற்றி ✅");
+      } catch (err) {
+        errBox.textContent = "Google Login முடியவில்லை (Firebase Console → Auth → Google ON + Authorized Domain சரிபார்க்கவும்).";
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("chooseBasicPlanBtn").addEventListener("click", function () {
+      closeModal("planModal");
+      showToast("Basic Free Plan தொடங்கியது ✅");
+    });
+
+    document.getElementById("chooseProPlanBtn").addEventListener("click", function () {
+      closeModal("planModal");
+      openModal("upgradeModal");
     });
 
     function toggleLang() {
